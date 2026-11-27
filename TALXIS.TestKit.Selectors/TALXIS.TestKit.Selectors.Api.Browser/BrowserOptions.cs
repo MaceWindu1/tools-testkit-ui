@@ -115,6 +115,8 @@ namespace TALXIS.TestKit.Selectors.Browser
         /// </summary>
         public string AppInsightsKey { get; set; }
 
+        private const string HeadlessMaximizedWindowSize = "--window-size=1920,1080";
+
         public virtual ChromeOptions ToChrome()
         {
             var options = new ChromeOptions();
@@ -122,6 +124,13 @@ namespace TALXIS.TestKit.Selectors.Browser
             if (this.StartMaximized)
             {
                 options.AddArgument("--start-maximized");
+
+                // A headless browser has no screen to maximize to and opens at 800x600, where the apps hide parts of
+                // their pages: give it a full HD window instead.
+                if (this.Headless)
+                {
+                    options.AddArgument(HeadlessMaximizedWindowSize);
+                }
             }
 
             if (this.PrivateMode)
