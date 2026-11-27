@@ -2,6 +2,12 @@
 // Licensed under the MIT license.
 
 using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Sockets;
+using System.Threading.Tasks;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Chrome;
 using OpenQA.Selenium.Edge;
@@ -26,8 +32,10 @@ namespace TALXIS.TestKit.Selectors.Browser
             switch (options.BrowserType)
             {
                 case BrowserType.Chrome:
-                    driverManager.SetUpDriver(new ChromeConfig(), VersionResolveStrategy.MatchingBrowser);
-                    var chromeService = ChromeDriverService.CreateDefaultService();
+                    var chromeDriverFolder = SetUpChromeDriver(driverManager);
+                    var chromeService = chromeDriverFolder == null
+                        ? ChromeDriverService.CreateDefaultService()
+                        : ChromeDriverService.CreateDefaultService(chromeDriverFolder);
                     chromeService.HideCommandPromptWindow = options.HideDiagnosticWindow;
                     driver = new ChromeDriver(chromeService, options.ToChrome(), options.CommandTimeout);
                     break;
@@ -83,6 +91,44 @@ namespace TALXIS.TestKit.Selectors.Browser
             }
 
             return driver;
+        }
+
+        // WebDriverManager looks up online which ChromeDriver matches the installed Chrome every time a browser starts.
+        // When that lookup fails (e.g. a short network outage), use the newest ChromeDriver it downloaded before, and
+        // return its folder; null when the lookup worked and the driver is on the PATH.
+        private static string SetUpChromeDriver(DriverManager driverManager)
+        {
+            try
+            {
+                driverManager.SetUpDriver(new ChromeConfig(), VersionResolveStrategy.MatchingBrowser);
+                return null;
+            }
+            catch (Exception exception) when (IsNetworkFailure(exception))
+            {
+                var driverFolder = FindDownloadedChromeDriverFolder();
+                if (driverFolder == null)
+                    throw;
+
+                Trace.TraceWarning($"Could not look up the ChromeDriver for the installed Chrome ({exception.GetBaseException().Message}). Using the one downloaded before: {driverFolder}");
+                return driverFolder;
+            }
+        }
+
+        private static bool IsNetworkFailure(Exception exception) =>
+            exception.GetBaseException() is HttpRequestException or TaskCanceledException or SocketException;
+
+        // WebDriverManager downloads into <current directory>/Chrome/<version>/<architecture>/.
+        private static string FindDownloadedChromeDriverFolder()
+        {
+            var config = new ChromeConfig();
+            var downloadFolder = Path.Combine(Directory.GetCurrentDirectory(), config.GetName());
+            if (!Directory.Exists(downloadFolder))
+                return null;
+
+            return Directory.GetFiles(downloadFolder, config.GetBinaryName(), SearchOption.AllDirectories)
+                .Select(Path.GetDirectoryName)
+                .OrderByDescending(folder => Version.TryParse(Path.GetFileName(Path.GetDirectoryName(folder)), out var version) ? version : new Version())
+                .FirstOrDefault();
         }
     }
 }
