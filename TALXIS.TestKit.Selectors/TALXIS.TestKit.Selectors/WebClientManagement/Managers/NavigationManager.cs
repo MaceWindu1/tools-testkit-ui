@@ -515,6 +515,10 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             return result;
         }
 
+        // How long the app landing page may take to load its frame and app list: often several seconds, and longer on a
+        // slow connection.
+        private static readonly TimeSpan AppLandingPageTimeout = TimeSpan.FromSeconds(30);
+
         private static bool TryToClickInAppTile(string appName, IWebDriver driver)
         {
             string message = "Frame AppLandingPage is not loaded.";
@@ -533,14 +537,14 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                     }
                     return true;
                 },
-                5.Seconds()
+                AppLandingPageTimeout
                 );
 
             var xpathToAppContainer = NavigationElementsLocator.UCIAppContainer;
             var xpathToappTile = By.XPath(AppElements.Xpath[AppReference.Navigation.UCIAppTile].Replace("[NAME]", appName));
 
             bool success = false;
-            driver.WaitUntilVisible(xpathToAppContainer, TimeSpan.FromSeconds(5),
+            driver.WaitUntilVisible(xpathToAppContainer, AppLandingPageTimeout,
                 appContainer => success = appContainer.ClickWhenAvailable(xpathToappTile, TimeSpan.FromSeconds(5)) != null
                 );
 
