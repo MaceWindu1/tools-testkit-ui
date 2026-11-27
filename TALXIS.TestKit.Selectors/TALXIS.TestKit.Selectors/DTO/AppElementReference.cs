@@ -262,6 +262,9 @@ namespace TALXIS.TestKit.Selectors
         public static class BusinessProcessFlow
         {
             public static string NextStage_UCI = "BPF_NextStage_UCI";
+            public static string StageButton = "BPF_StageButton";
+            public static string StageFlyout = "BPF_StageFlyout";
+            public static string SelectedStageButton = "BPF_SelectedStageButton";
             public static string Flyout_UCI = "BPF_Flyout_UCI";
             public static string NextStageButton = "BPF_NextStageButton_UCI";
             public static string SetActiveButton = "BPF_SetActiveButton";
@@ -653,6 +656,11 @@ namespace TALXIS.TestKit.Selectors
 
             //Business Process Flow
             { "BPF_NextStage_UCI"     , "//li[contains(@id,'processHeaderStage')]" },
+            // A stage's button in the process header carries the stage name in its aria-label (its title is emptied
+            // while the button has focus, e.g. after its flyout is closed).
+            { "BPF_StageButton"     , "//li[contains(@id,'processHeaderStage')]//button[normalize-space(@aria-label)=[NAME]]" },
+            { "BPF_StageFlyout"     , "//div[starts-with(@id,'MscrmControls.Containers.ProcessStageControl-processHeaderStageFlyout_')]" },
+            { "BPF_SelectedStageButton"     , "//li[contains(@id,'processHeaderStage') and @data-selected-stage='true']//button" },
             { "BPF_Flyout_UCI"     , "//div[contains(@id,'businessProcessFlowFlyoutHeaderContainer')]" },
             { "BPF_NextStageButton_UCI"     , "//button[contains(@data-id,'nextButtonContainer')]" },
             { "BPF_SetActiveButton", "//button[contains(@data-id,'setActiveButton')]" },
