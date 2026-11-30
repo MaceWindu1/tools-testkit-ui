@@ -143,9 +143,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
                     fieldContainer = entityContext.WaitUntilAvailable(EntityElementsLocators.TextFieldContainer(field));
                     break;
                 case FormContextType.BusinessProcessFlow:
-                    // Initialize the Business Process Flow context
-                    var businessContext = driver.WaitUntilAvailable(BusinessProcessFlowElementsLocators.BusinessProcessFlowFormContext);
-                    fieldContainer = businessContext.WaitUntilAvailable(EntityElementsLocators.TextFieldContainer(field));
+                    fieldContainer = BusinessProcessFlowManager.OpenField(driver, field);
                     break;
                 case FormContextType.Header:
                     // Initialize the Header context
