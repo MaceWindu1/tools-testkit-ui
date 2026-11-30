@@ -1,4 +1,4 @@
-import { DataManager, DeepInsertService } from '../../src/data';
+import { DataManager, DeepInsertError, DeepInsertService } from '../../src/data';
 import { AuthenticatedRecordRepository, CurrentUserRecordRepository } from '../../src/repositories';
 
 describe('TestDriver', () => {
@@ -130,6 +130,19 @@ describe('TestDriver', () => {
       dataManager.cleanup();
 
       expect(appUserRecordRepo.deleteRecord.calls.count()).toBe(6);
+    });
+
+    it('deletes the records created before a deep insert failed', async () => {
+      const dm = new DataManager(currentUserRecordRepo, deepInsertService);
+      const createdBeforeFailure = { entityType: 'account', id: '<failed-account-id>' };
+      deepInsertService.deepInsert.and.rejectWith(
+        new DeepInsertError(new Error('A duplicate record cannot be created.'), [createdBeforeFailure]),
+      );
+      await expectAsync(dm.createData('account', {})).toBeRejectedWithError('A duplicate record cannot be created.');
+
+      await dm.cleanup();
+
+      expect(currentUserRecordRepo.deleteRecord).toHaveBeenCalledOnceWith(createdBeforeFailure);
     });
 
     it('uses the current user repository if no app user repository is set', async () => {

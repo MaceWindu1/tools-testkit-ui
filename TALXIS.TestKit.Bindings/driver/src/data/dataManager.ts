@@ -1,5 +1,6 @@
 import AuthenticatedRecordRepository from '../repositories/authenticatedRecordRepository';
 import { CreateOptions } from './createOptions';
+import DeepInsertError from './deepInsertError';
 import DeepInsertService from './deepInsertService';
 import Preprocessor from './preprocessor';
 import Record from './record';
@@ -77,6 +78,12 @@ export default class DataManager {
         this.refsByAlias,
         opts?.userToImpersonate ? this.appUserRecordRepo : this.currentUserRecordRepo,
       );
+    } catch (error) {
+      // The records created before the insert failed are cleaned up with the others.
+      if (error instanceof DeepInsertError) {
+        this.refs.push(...error.createdRecords);
+      }
+      throw error;
     } finally {
       // The impersonation must not stick to the repository: the cleanup deletes the test data
       // as the application user.

@@ -1,4 +1,4 @@
-import { DeepInsertService, Record } from '../../src/data';
+import { DeepInsertError, DeepInsertService, Record } from '../../src/data';
 import { MetadataRepository, RecordRepository } from '../../src/repositories';
 
 function mockRecord(
@@ -368,6 +368,44 @@ describe('DeepInsertService', () => {
 
       expect(recordRepo.upsertRecord.calls.count()).toBe(2);
       expect(recordRepo.upsertRecord.calls.first().args[0]).toBe('contact');
+    });
+
+    it('references the records created before a related record failed', async () => {
+      const account = { id: '<account-id>', entityType: 'account' };
+      metadataRepo.getRelationshipMetadata.and.resolveTo({ RelationshipType: 'OneToManyRelationship' } as Xrm.Metadata.OneToNRelationshipMetadata);
+      metadataRepo.getLookupPropertyForCollectionProperty.and.resolveTo('customerid_account');
+      recordRepo.upsertRecord.and.returnValues(
+        Promise.resolve(account),
+        Promise.reject(new Error('A duplicate record cannot be created.')),
+      );
+
+      const error = await deepInsertService.deepInsert('account', {
+        name: 'Sample Account',
+        opportunity_customer_accounts: [{ name: 'Test Opportunity' }],
+      }, {}).catch((e: unknown) => e);
+
+      expect(error).toEqual(jasmine.any(DeepInsertError));
+      expect((error as DeepInsertError).message).toBe('A duplicate record cannot be created.');
+      expect((error as DeepInsertError).createdRecords).toEqual([account]);
+    });
+
+    it('waits for the related records still being created before it fails', async () => {
+      const account = { id: '<account-id>', entityType: 'account' };
+      const secondOpportunity = { id: '<opportunity-id>', entityType: 'opportunity' };
+      metadataRepo.getRelationshipMetadata.and.resolveTo({ RelationshipType: 'OneToManyRelationship' } as Xrm.Metadata.OneToNRelationshipMetadata);
+      metadataRepo.getLookupPropertyForCollectionProperty.and.resolveTo('customerid_account');
+      recordRepo.upsertRecord.and.returnValues(
+        Promise.resolve(account),
+        Promise.reject(new Error('A duplicate record cannot be created.')),
+        new Promise((resolve) => { setTimeout(() => resolve(secondOpportunity), 20); }),
+      );
+
+      const error = await deepInsertService.deepInsert('account', {
+        name: 'Sample Account',
+        opportunity_customer_accounts: [{ name: 'First Opportunity' }, { name: 'Second Opportunity' }],
+      }, {}).catch((e: unknown) => e);
+
+      expect((error as DeepInsertError).createdRecords).toEqual([account, secondOpportunity]);
     });
   });
 });
