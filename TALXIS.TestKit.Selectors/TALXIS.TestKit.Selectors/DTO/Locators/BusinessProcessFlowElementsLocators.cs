@@ -4,12 +4,16 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using OpenQA.Selenium;
+using TALXIS.TestKit.Selectors.Browser;
 
 namespace TALXIS.TestKit.Selectors.DTO.Locators
 {
     internal class BusinessProcessFlowElementsLocators
     {
         internal static By NextStage_UCI => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.NextStage_UCI]);
+        internal static By StageButton(string stageName) => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.StageButton].Replace("[NAME]", stageName.ToXPathLiteral()));
+        internal static By StageFlyout => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.StageFlyout]);
+        internal static By SelectedStageButton => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.SelectedStageButton]);
         internal static By Flyout_UCI => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.Flyout_UCI]);
         internal static By NextStageButton => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.NextStageButton]);
         internal static By SetActiveButton => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.SetActiveButton]);

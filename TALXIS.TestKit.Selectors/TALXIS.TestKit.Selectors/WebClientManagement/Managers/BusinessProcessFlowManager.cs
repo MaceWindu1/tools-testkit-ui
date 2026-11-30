@@ -1,5 +1,6 @@
 ﻿using System;
 using OpenQA.Selenium;
+using OpenQA.Selenium.Support.UI;
 using TALXIS.TestKit.Selectors.DTO.Locators;
 using TALXIS.TestKit.Selectors.Browser;
 
@@ -240,49 +241,26 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
 
             return Client.Execute(Client.GetOptions($"Next Stage"), driver =>
             {
-                //Find the Business Process Stages
-                var processStages = driver.FindElements(BusinessProcessFlowElementsLocators.NextStage_UCI);
+                var flyout = OpenStage(driver, stageName);
 
-                if (processStages.Count == 0)
-                    return true;
-
-                foreach (var processStage in processStages)
+                //If there's a field to enter, fill it out
+                if (businessProcessFlowField != null)
                 {
-                    var divs = processStage.FindElements(By.TagName("div"));
-
-                    //Click the Label of the Process Stage if found
-                    foreach (var div in divs)
+                    var bpfField = flyout.FindElement(BusinessProcessFlowElementsLocators.BusinessProcessFlowFieldName(businessProcessFlowField.Name));
+                    bpfField.Click();
+                    for (int i = 0; i < businessProcessFlowField.Value.Length; i++)
                     {
-                        if (div.Text.Equals(stageName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            div.Click();
-                        }
+                        bpfField.SendKeys(businessProcessFlowField.Value.Substring(i, 1));
                     }
                 }
 
-                var flyoutFooterControls = driver.FindElements(BusinessProcessFlowElementsLocators.Flyout_UCI);
+                var activeStage = GetActiveStageName(driver);
+                driver.ClickWhenAvailable(BusinessProcessFlowElementsLocators.NextStageButton, StageTimeout,
+                    $"The '{stageName}' stage has no Next Stage button: it is not the active stage, or it is the last one.");
+                driver.WaitForTransaction();
 
-                foreach (var control in flyoutFooterControls)
-                {
-                    //If there's a field to enter, fill it out
-                    if (businessProcessFlowField != null)
-                    {
-                        var bpfField = control.FindElement(BusinessProcessFlowElementsLocators.BusinessProcessFlowFieldName(businessProcessFlowField.Name));
-
-                        if (bpfField != null)
-                        {
-                            bpfField.Click();
-                            for (int i = 0; i < businessProcessFlowField.Value.Length; i++)
-                            {
-                                bpfField.SendKeys(businessProcessFlowField.Value.Substring(i, 1));
-                            }
-                        }
-                    }
-
-                    //Click the Next Stage Button
-                    var nextButton = control.FindElement(BusinessProcessFlowElementsLocators.NextStageButton);
-                    nextButton.Click();
-                }
+                WaitForActiveStage(driver, name => name != activeStage,
+                    $"The business process flow stayed in the '{activeStage}' stage after Next Stage (is a required field empty?).");
 
                 return true;
             });
@@ -292,25 +270,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         {
             return Client.Execute(Client.GetOptions($"Select Stage: {stageName}"), driver =>
             {
-                //Find the Business Process Stages
-                var processStages = driver.FindElements(BusinessProcessFlowElementsLocators.NextStage_UCI);
-
-                foreach (var processStage in processStages)
-                {
-                    var divs = processStage.FindElements(By.TagName("div"));
-
-                    //Click the Label of the Process Stage if found
-                    foreach (var div in divs)
-                    {
-                        if (div.Text.Equals(stageName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            div.Click();
-                        }
-                    }
-                }
-
-                driver.WaitForTransaction();
-
+                OpenStage(driver, stageName);
                 return true;
             });
         }
@@ -321,20 +281,63 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
 
             return Client.Execute(Client.GetOptions($"Set Active Stage: {stageName}"), driver =>
             {
-                if (!String.IsNullOrEmpty(stageName))
+                // Without a name: the stage whose flyout is open.
+                if (String.IsNullOrEmpty(stageName))
                 {
-                    SelectStage(stageName);
+                    if (!driver.HasElement(BusinessProcessFlowElementsLocators.StageFlyout))
+                        throw new InvalidOperationException("No stage of the business process flow is open to set as active.");
 
-                    if (!driver.HasElement(By.XPath("//button[contains(@data-id,'setActiveButton')]")))
-                        throw new NotFoundException($"Unable to find the Set Active button. Please verify the stage name {stageName} is correct.");
-
-                    driver.FindElement(BusinessProcessFlowElementsLocators.SetActiveButton).Click(true);
-
-                    driver.WaitForTransaction();
+                    stageName = driver.FindElement(BusinessProcessFlowElementsLocators.SelectedStageButton).GetAttribute("aria-label").Trim();
                 }
+                else
+                {
+                    OpenStage(driver, stageName);
+                }
+
+                driver.ClickWhenAvailable(BusinessProcessFlowElementsLocators.SetActiveButton, StageTimeout,
+                    $"The '{stageName}' stage has no Set Active button: it is already active, or it has not been reached yet.");
+                driver.WaitForTransaction();
+
+                WaitForActiveStage(driver, name => name == stageName,
+                    $"The '{stageName}' stage did not become the active stage of the business process flow.");
 
                 return true;
             });
+        }
+
+        // How long a stage, its flyout or its buttons may take to show, and the active stage to change.
+        private static readonly TimeSpan StageTimeout = TimeSpan.FromSeconds(10);
+
+        // Opens the stage's flyout (a click on an open stage would close it) and returns the flyout.
+        private static IWebElement OpenStage(IWebDriver driver, string stageName)
+        {
+            var stageButton = BusinessProcessFlowElementsLocators.StageButton(stageName);
+            var stage = driver.WaitUntilAvailable(stageButton, StageTimeout,
+                $"The business process flow has no stage '{stageName}'.");
+
+            // The header renders its stages before they take clicks: wait until the stage is clickable.
+            if (stage.GetAttribute("aria-expanded") != "true")
+                driver.ClickWhenAvailable(stageButton, StageTimeout, $"The '{stageName}' stage of the business process flow cannot be clicked.");
+
+            var flyout = driver.WaitUntilAvailable(BusinessProcessFlowElementsLocators.StageFlyout, StageTimeout,
+                $"The '{stageName}' stage of the business process flow did not open.");
+            driver.WaitForTransaction();
+            return flyout;
+        }
+
+        private static string GetActiveStageName(IWebDriver driver) =>
+            driver.ExecuteScript("var stage = Xrm.Page.data.process && Xrm.Page.data.process.getActiveStage(); return stage ? stage.getName() : null;") as string;
+
+        private static void WaitForActiveStage(IWebDriver driver, Func<string, bool> condition, string failureMessage)
+        {
+            try
+            {
+                new WebDriverWait(driver, StageTimeout).Until(d => condition(GetActiveStageName(d)));
+            }
+            catch (WebDriverTimeoutException)
+            {
+                throw new InvalidOperationException(failureMessage);
+            }
         }
     }
 }
