@@ -1,8 +1,12 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Support.UI;
+using TALXIS.TestKit.Selectors.DTO;
 using TALXIS.TestKit.Selectors.DTO.Locators;
 using TALXIS.TestKit.Selectors.Browser;
+using TALXIS.TestKit.Selectors.WebClientManagement.Helpers;
 
 namespace TALXIS.TestKit.Selectors.WebClientManagement
 {
@@ -22,29 +26,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         /// <example>xrmBrowser.BusinessProcessFlow.SetValue(new OptionSet { Name = "preferredcontactmethodcode", Value = "Email" });</example>
         public BrowserCommandResult<bool> BPFSetValue(OptionSet option)
         {
-            return Client.Execute(Client.GetOptions($"Set BPF Value: {option.Name}"), driver =>
-            {
-                var fieldContainer = driver.WaitUntilAvailable(EntityElementsLocators.TextFieldContainer( option.Name));
-
-                if (fieldContainer.FindElements(By.TagName("select")).Count > 0)
-                {
-                    var select = fieldContainer.FindElement(By.TagName("select"));
-                    var options = select.FindElements(By.TagName("option"));
-
-                    foreach (var op in options)
-                    {
-                        if (op.Text != option.Value && op.GetAttribute("value") != option.Value) continue;
-                        op.Click(true);
-                        break;
-                    }
-                }
-                else
-                {
-                    throw new InvalidOperationException($"Field: {option.Name} Does not exist");
-                }
-
-                return true;
-            });
+            return SetValueHelper.SetOptionSetValue(Client, option, FormContextType.BusinessProcessFlow);
         }
 
         /// <summary>
@@ -54,21 +36,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         /// <example>xrmBrowser.BusinessProcessFlow.SetValue(new BooleanItem { Name = "preferredcontactmethodcode"});</example>
         public BrowserCommandResult<bool> BPFSetValue(BooleanItem option)
         {
-            return Client.Execute(Client.GetOptions($"Set BPF Value: {option.Name}"), driver =>
-            {
-                var fieldContainer = driver.WaitUntilAvailable(BusinessProcessFlowElementsLocators.BooleanFieldContainer( option.Name));
-                var existingValue = fieldContainer.GetAttribute("Title") == "Yes";
-
-                if (option.Value != existingValue)
-                {
-                    fieldContainer.Click();
-                    fieldContainer.ClickWhenAvailable(By.XPath("//option[not(@data-selected)]"));
-                }
-
-                driver.WaitForTransaction();
-
-                return true;
-            });
+            return SetValueHelper.SetBooleanValue(Client, option, FormContextType.BusinessProcessFlow);
         }
 
         /// <summary>
@@ -204,36 +172,38 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         /// <example>xrmApp.BusinessProcessFlow.SetValue("firstname", "Test");</example>
         internal BrowserCommandResult<bool> BPFSetValue(string field, string value)
         {
-            return Client.Execute(Client.GetOptions($"Set BPF Value"), driver =>
-            {
-                var fieldContainer = driver.WaitUntilAvailable(BusinessProcessFlowElementsLocators.TextFieldContainer(field));
-
-                if (fieldContainer.FindElements(By.TagName("input")).Count > 0)
-                {
-                    var input = fieldContainer.FindElement(By.TagName("input"));
-                    if (input != null)
-                    {
-                        input.Click(true);
-                        input.Clear();
-                        input.SendKeys(value, true);
-                        input.SendKeys(Keys.Tab);
-                    }
-                }
-                else if (fieldContainer.FindElements(By.TagName("textarea")).Count > 0)
-                {
-                    var textarea = fieldContainer.FindElement(By.TagName("textarea"));
-                    textarea.Click();
-                    textarea.Clear();
-                    textarea.SendKeys(value);
-                }
-                else
-                {
-                    throw new Exception($"Field with name {field} does not exist.");
-                }
-
-                return true;
-            });
+            return SetValueHelper.SetTextFieldValue(Client, field, value, FormContextType.BusinessProcessFlow);
         }
+
+        /// <summary>
+        /// Gets the value a text, number, currency or date field shows on the business process flow.
+        /// </summary>
+        internal BrowserCommandResult<string> GetValue(string field) =>
+            Client.Execute(Client.GetOptions($"Get BPF Value: {field}"), driver => EntityManager.GetTextValue(driver, OpenField(driver, field), field));
+
+        /// <summary>
+        /// Gets the value a lookup shows on the business process flow.
+        /// </summary>
+        internal BrowserCommandResult<string> GetValue(LookupItem control) =>
+            Client.Execute(Client.GetOptions($"Get BPF Lookup Value: {control.Name}"), driver => EntityManager.TryGetValue(OpenField(driver, control.Name), control));
+
+        /// <summary>
+        /// Gets the value a choice shows on the business process flow.
+        /// </summary>
+        internal BrowserCommandResult<string> GetValue(OptionSet control) =>
+            Client.Execute(Client.GetOptions($"Get BPF OptionSet Value: {control.Name}"), driver => EntityManager.TryGetValue(OpenField(driver, control.Name), control));
+
+        /// <summary>
+        /// Gets the value a two-option field shows on the business process flow.
+        /// </summary>
+        internal BrowserCommandResult<bool> GetValue(BooleanItem option) =>
+            Client.Execute(Client.GetOptions($"Get BPF BooleanItem Value: {option.Name}"), driver => EntityManager.GetBooleanValue(driver, OpenField(driver, option.Name), option));
+
+        /// <summary>
+        /// Gets the logical name of a field on the business process flow from its logical name or its label.
+        /// </summary>
+        internal BrowserCommandResult<string> GetFieldLogicalName(string field) =>
+            Client.Execute(Client.GetOptions($"Get BPF Field Logical Name: {field}"), driver => FindField(driver, field).LogicalName);
 
         internal BrowserCommandResult<bool> NextStage(string stageName, Field businessProcessFlowField = null, int thinkTime = Constants.DefaultThinkTime)
         {
@@ -323,6 +293,38 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 $"The '{stageName}' stage of the business process flow did not open.");
             driver.WaitForTransaction();
             return flyout;
+        }
+
+        // The stage of the active process that has a step for the field (by logical name or label): [stage, logical name].
+        private const string FindFieldScript = @"
+            var field = arguments[0];
+            var process = Xrm.Page.data.process && Xrm.Page.data.process.getActiveProcess();
+            var stages = process ? process.getStages().get() : [];
+            for (var i = 0; i < stages.length; i++) {
+                var step = stages[i].getSteps().get().find(function (s) { return s.getAttribute() === field || s.getName() === field; });
+                if (step) { return [stages[i].getName(), step.getAttribute()]; }
+            }
+            return null;";
+
+        private static (string Stage, string LogicalName) FindField(IWebDriver driver, string field)
+        {
+            if (!(driver.ExecuteScript(FindFieldScript, field) is IReadOnlyCollection<object> found))
+                throw new InvalidOperationException($"The business process flow has no field '{field}'.");
+
+            var values = found.Cast<string>().ToArray();
+            return (values[0], values[1]);
+        }
+
+        /// <summary>
+        /// Opens the stage that holds a field and returns the field's container in the stage's flyout: a stage renders its
+        /// fields only while it is open, and the form body can show the same columns.
+        /// </summary>
+        internal static IWebElement OpenField(IWebDriver driver, string field)
+        {
+            var (stage, logicalName) = FindField(driver, field);
+            OpenStage(driver, stage);
+            return driver.WaitUntilAvailable(BusinessProcessFlowElementsLocators.FieldContainer(logicalName), StageTimeout,
+                $"The '{stage}' stage of the business process flow does not show the '{field}' field.");
         }
 
         private static string GetActiveStageName(IWebDriver driver) =>

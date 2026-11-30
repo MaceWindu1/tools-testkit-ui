@@ -21,6 +21,7 @@ namespace TALXIS.TestKit.Selectors.DTO.Locators
         internal static By BusinessProcessFlowFormContext => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.BusinessProcessFlowFormContext]);
         internal static By TextFieldContainer(string name) => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.TextFieldContainer].Replace("[NAME]", name));
         internal static By FieldSectionItemContainer => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.FieldSectionItemContainer]);
+        internal static By FieldContainer(string name) => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.FieldSectionItemContainer].Replace("[NAME]", name));
         internal static By TextFieldLabel(string name) => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.TextFieldLabel].Replace("[NAME]", name));
         internal static By BooleanFieldContainer(string name) => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.BooleanFieldContainer].Replace("[NAME]", name));
         internal static By BooleanFieldSelectedOption(string name) => By.XPath(AppElements.Xpath[AppReference.BusinessProcessFlow.BooleanFieldSelectedOption].Replace("[NAME]", name));

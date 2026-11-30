@@ -88,7 +88,7 @@
         [Then("I should be able to see a value of '(.*)' in the '(.*)' (?:currency|numeric|text) field on the business process flow")]
         public static void ThenIShouldBeAbleToSeeAValueOfInTheFieldOnTheBusinessProcessFlow(string expectedValue, string field)
         {
-            XrmApp.Entity.GetValue(field).Should().Be(expectedValue);
+            XrmApp.BusinessProcessFlow.GetValue(field).Should().Be(expectedValue);
         }
 
         /// <summary>
@@ -99,7 +99,7 @@
         [Then("I should be able to see a value of '(.*)' in the '(.*)' optionset field on the business process flow")]
         public static void ThenIShouldBeAbleToSeeAValueOfInTheOptionSetFieldOnTheBusinessProcessFlow(string expectedValue, OptionSet field)
         {
-            XrmApp.Entity.GetValue(field).Should().Be(expectedValue);
+            XrmApp.BusinessProcessFlow.GetValue(field).Should().Be(expectedValue);
         }
 
         /// <summary>
@@ -110,7 +110,7 @@
         [Then("I should be able to see a value of '(.*)' in the '(.*)' lookup field on the business process flow")]
         public static void ThenIShouldBeAbleToSeeAValueOfInTheOptionSetFieldOnTheBusinessProcessFlow(string expectedValue, LookupItem field)
         {
-            XrmApp.Entity.GetValue(field).Should().Be(expectedValue);
+            XrmApp.BusinessProcessFlow.GetValue(field).Should().Be(expectedValue);
         }
 
         /// <summary>
@@ -146,9 +146,11 @@
             throw new PendingStepException($"Checking that the record is in the '{stage}' stage of the business process flow is not implemented.");
         }
 
-        private static void SetFieldValue(string fieldName, string fieldValue)
+        private static void SetFieldValue(string field, string fieldValue)
         {
-            string fieldType = MetadataHelper.GetFieldTypeFromDomByLable(fieldName);
+            // The field's logical name, from its logical name or its label on the business process flow.
+            string fieldName = XrmApp.BusinessProcessFlow.GetFieldLogicalName(field);
+            string fieldType = MetadataHelper.GetFieldTypeFromDomByLogicalName(fieldName);
 
             switch (fieldType)
             {
@@ -180,7 +182,7 @@
                 case "numeric":
                 case "text":
                 default:
-                    XrmApp.Entity.SetValue(fieldName, fieldValue);
+                    XrmApp.BusinessProcessFlow.SetValue(fieldName, fieldValue);
                     break;
             }
         }

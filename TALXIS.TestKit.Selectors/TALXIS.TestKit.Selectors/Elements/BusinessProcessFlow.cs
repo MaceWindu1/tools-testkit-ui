@@ -11,17 +11,24 @@ namespace TALXIS.TestKit.Selectors
     public class BusinessProcessFlow : Element
     {
         private readonly BusinessProcessFlowManager _bpfManager;
-        private readonly EntityManager _entityManager;
 
         public BusinessProcessFlow(WebClient client)
         {
             _bpfManager = new BusinessProcessFlowManager(client);
-            _entityManager = new EntityManager(client);
         }
 
         public Field GetField(string field)
         {
             return _bpfManager.BPFGetField(field);
+        }
+
+        /// <summary>
+        /// Gets the logical name of a field on the business process flow from its logical name or its label.
+        /// </summary>
+        /// <param name="field">Logical name or label of the field</param>
+        public string GetFieldLogicalName(string field)
+        {
+            return _bpfManager.GetFieldLogicalName(field);
         }
 
         /// <summary>
@@ -31,7 +38,7 @@ namespace TALXIS.TestKit.Selectors
         /// <returns></returns>
         public string GetValue(string field)
         {
-            return _entityManager.GetValue(field);
+            return _bpfManager.GetValue(field);
         }
 
         /// <summary>
@@ -40,7 +47,7 @@ namespace TALXIS.TestKit.Selectors
         /// <param name="field">LookupItem with the schema name of the field to retrieve</param>
         public string GetValue(LookupItem field)
         {
-            return _entityManager.GetValue(field);
+            return _bpfManager.GetValue(field);
         }
 
         /// <summary>
@@ -49,7 +56,7 @@ namespace TALXIS.TestKit.Selectors
         /// <param name="field">OptionSet with the schema name of the field to retrieve</param
         public string GetValue(OptionSet field)
         {
-            return _entityManager.GetValue(field);
+            return _bpfManager.GetValue(field);
         }
 
         /// <summary>
@@ -58,7 +65,7 @@ namespace TALXIS.TestKit.Selectors
         /// <param name="field">BooleanItem with the schema name of the field to retrieve.</param>
         public bool GetValue(BooleanItem field)
         {
-            return _entityManager.GetValue(field);
+            return _bpfManager.GetValue(field);
         }
 
         /// <summary>

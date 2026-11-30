@@ -616,43 +616,47 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 throw new ArgumentException("Field name cannot be null or empty", nameof(field));
 
             return Client.Execute(Client.GetOptions($"Get Value: {field}"), driver =>
+                GetTextValue(driver, driver.WaitUntilAvailable(EntityElementsLocators.TextFieldContainer(field)), field));
+        }
+
+        /// <summary>
+        /// Gets the value a text, number, currency or date field shows in its container.
+        /// </summary>
+        internal static string GetTextValue(IWebDriver driver, IWebElement fieldContainer, string field)
+        {
+            // Search for input, textarea, iframe in one place
+            var inputElement = fieldContainer.FindElements(By.TagName("input")).FirstOrDefault();
+            var textareaElement = fieldContainer.FindElements(By.TagName("textarea")).FirstOrDefault();
+            var iframeElement = fieldContainer.FindElements(By.TagName("iframe")).FirstOrDefault();
+
+            // If an input is found
+            if (inputElement != null)
             {
-                var fieldContainer = driver.WaitUntilAvailable(EntityElementsLocators.TextFieldContainer(field));
+                string text = inputElement.GetAttribute("value");
 
-                // Search for input, textarea, iframe in one place
-                var inputElement = fieldContainer.FindElements(By.TagName("input")).FirstOrDefault();
-                var textareaElement = fieldContainer.FindElements(By.TagName("textarea")).FirstOrDefault();
-                var iframeElement = fieldContainer.FindElements(By.TagName("iframe")).FirstOrDefault();
-
-                // If an input is found
-                if (inputElement != null)
+                //  Processing of the date + time field
+                var timeField = driver.FindElements(EntityElementsLocators.FieldControlDateTimeTimeInputUCI(field)).FirstOrDefault();
+                if (timeField != null)
                 {
-                    string text = inputElement.GetAttribute("value");
-
-                    //  Processing of the date + time field
-                    var timeField = driver.FindElements(EntityElementsLocators.FieldControlDateTimeTimeInputUCI(field)).FirstOrDefault();
-                    if (timeField != null)
-                    {
-                        text += $" {timeField.GetAttribute("value")}";
-                    }
-
-                    return text;
+                    text += $" {timeField.GetAttribute("value")}";
                 }
 
-                // If a textarea is found
-                if (textareaElement != null)
-                {
-                    return textareaElement.GetAttribute("value");
-                }
+                return text;
+            }
 
-                // If an iframe is found
-                if (iframeElement != null)
-                {
-                    return GetIframeText(driver);
-                }
+            // If a textarea is found
+            if (textareaElement != null)
+            {
+                return textareaElement.GetAttribute("value");
+            }
 
-                throw new Exception($"Field with name '{field}' does not exist.");
-            });
+            // If an iframe is found
+            if (iframeElement != null)
+            {
+                return GetIframeText(driver);
+            }
+
+            throw new Exception($"Field with name '{field}' does not exist.");
         }
 
         /// <summary>
@@ -682,55 +686,59 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         internal BrowserCommandResult<bool> GetValue(BooleanItem option)
         {
             return this.Client.Execute($"Get BooleanItem Value: {option.Name}", driver =>
+                GetBooleanValue(driver, driver.WaitUntilAvailable(EntityElementsLocators.TextFieldContainer(option.Name)), option));
+        }
+
+        /// <summary>
+        /// Gets the value a two-option field shows in its container.
+        /// </summary>
+        internal static bool GetBooleanValue(IWebDriver driver, IWebElement fieldContainer, BooleanItem option)
+        {
+            var check = false;
+
+            var dropdown = FluentDropdownHelper.FindButton(fieldContainer, option.Name);
+            if (dropdown != null)
+                return FluentDropdownHelper.GetTwoOptionValue(driver, dropdown);
+
+            var hasRadio = fieldContainer.HasElement(EntityElementsLocators.EntityBooleanFieldRadioContainer(option.Name));
+            var hasCheckbox = fieldContainer.HasElement(EntityElementsLocators.EntityBooleanFieldCheckbox(option.Name));
+            var hasList = fieldContainer.HasElement(EntityElementsLocators.EntityBooleanFieldList(option.Name));
+            var hasToggle = fieldContainer.HasElement(EntityElementsLocators.EntityBooleanFieldToggle(option.Name));
+
+            if (hasRadio)
             {
-                var check = false;
+                var trueRadio = fieldContainer.FindElement(EntityElementsLocators.EntityBooleanFieldRadioTrue(option.Name));
 
-                var fieldContainer = driver.WaitUntilAvailable(EntityElementsLocators.TextFieldContainer(option.Name));
+                check = bool.Parse(trueRadio.GetAttribute("aria-checked"));
+            }
+            else if (hasCheckbox)
+            {
+                var checkbox = fieldContainer.FindElement(EntityElementsLocators.EntityBooleanFieldCheckbox(option.Name));
 
-                var dropdown = FluentDropdownHelper.FindButton(fieldContainer, option.Name);
-                if (dropdown != null)
-                    return FluentDropdownHelper.GetTwoOptionValue(driver, dropdown);
+                check = bool.Parse(checkbox.GetAttribute("aria-checked"));
+            }
+            else if (hasList)
+            {
+                var list = fieldContainer.FindElement(EntityElementsLocators.EntityBooleanFieldList(option.Name));
+                var options = list.FindElements(By.TagName("option"));
+                var selectedOption = options.FirstOrDefault(a => a.HasAttribute("data-selected") && bool.Parse(a.GetAttribute("data-selected")));
 
-                var hasRadio = fieldContainer.HasElement(EntityElementsLocators.EntityBooleanFieldRadioContainer(option.Name));
-                var hasCheckbox = fieldContainer.HasElement(EntityElementsLocators.EntityBooleanFieldCheckbox(option.Name));
-                var hasList = fieldContainer.HasElement(EntityElementsLocators.EntityBooleanFieldList(option.Name));
-                var hasToggle = fieldContainer.HasElement(EntityElementsLocators.EntityBooleanFieldToggle(option.Name));
-
-                if (hasRadio)
+                if (selectedOption != null)
                 {
-                    var trueRadio = fieldContainer.FindElement(EntityElementsLocators.EntityBooleanFieldRadioTrue(option.Name));
-
-                    check = bool.Parse(trueRadio.GetAttribute("aria-checked"));
+                    check = int.Parse(selectedOption.GetAttribute("value")) == 1;
                 }
-                else if (hasCheckbox)
-                {
-                    var checkbox = fieldContainer.FindElement(EntityElementsLocators.EntityBooleanFieldCheckbox(option.Name));
+            }
+            else if (hasToggle)
+            {
+                var toggle = fieldContainer.FindElement(EntityElementsLocators.EntityBooleanFieldToggle(option.Name));
+                var link = toggle.FindElement(By.TagName("button"));
 
-                    check = bool.Parse(checkbox.GetAttribute("aria-checked"));
-                }
-                else if (hasList)
-                {
-                    var list = fieldContainer.FindElement(EntityElementsLocators.EntityBooleanFieldList(option.Name));
-                    var options = list.FindElements(By.TagName("option"));
-                    var selectedOption = options.FirstOrDefault(a => a.HasAttribute("data-selected") && bool.Parse(a.GetAttribute("data-selected")));
+                check = bool.Parse(link.GetAttribute("aria-checked"));
+            }
+            else
+                throw new InvalidOperationException($"Field: {option.Name} Does not exist");
 
-                    if (selectedOption != null)
-                    {
-                        check = int.Parse(selectedOption.GetAttribute("value")) == 1;
-                    }
-                }
-                else if (hasToggle)
-                {
-                    var toggle = fieldContainer.FindElement(EntityElementsLocators.EntityBooleanFieldToggle(option.Name));
-                    var link = toggle.FindElement(By.TagName("button"));
-
-                    check = bool.Parse(link.GetAttribute("aria-checked"));
-                }
-                else
-                    throw new InvalidOperationException($"Field: {option.Name} Does not exist");
-
-                return check;
-            });
+            return check;
         }
 
         /// <summary>
@@ -1233,7 +1241,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             selectedOption.Click(true);
         }
 
-        private static string TryGetValue(IWebElement fieldContainer, OptionSet control)
+        internal static string TryGetValue(IWebElement fieldContainer, OptionSet control)
         {
             bool success = fieldContainer.TryFindElement(By.TagName("select"), out IWebElement select);
             if (success)
@@ -1594,7 +1602,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             selectedItem.Click(true);
         }
 
-        private string TryGetValue(IWebElement fieldContainer, LookupItem control)
+        internal static string TryGetValue(IWebElement fieldContainer, LookupItem control)
         {
             string[] lookupValues = TryGetValue(fieldContainer, new[] { control });
             string result = string.Join("; ", lookupValues);
@@ -1602,7 +1610,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             return result;
         }
 
-        private string[] TryGetValue(IWebElement fieldContainer, LookupItem[] controls)
+        private static string[] TryGetValue(IWebElement fieldContainer, LookupItem[] controls)
         {
             var controlName = controls.First().Name;
             var xpathToExistingValues = EntityElementsLocators.LookupFieldExistingValue(controlName);
