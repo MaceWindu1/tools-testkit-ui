@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -1253,30 +1254,38 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             throw new InvalidOperationException($"OptionSet Field: '{name}' does not exist");
         }
 
+        // The date and time a column shows on the form, as yyyy-MM-ddTHH:mm:ss (null when it is empty). A user-local column's
+        // value is UTC, shown in the time zone of the user's settings; a date-only or time-zone-independent column's value is
+        // shown as it is in the browser's time zone (see "Behavior and format of the date and time column").
+        private const string ShownDateTimeScript = @"
+            var name = arguments[0], done = arguments[arguments.length - 1];
+            var attribute = Xrm.Page.getAttribute(name);
+            if (!attribute) { done('error: the form has no field ' + name); return; }
+            var value = attribute.getValue();
+            if (!value) { done(null); return; }
+            var pad = function (n) { return ('0' + n).slice(-2); };
+            Xrm.Utility.getEntityMetadata(Xrm.Page.data.entity.getEntityName(), [name]).then(function (metadata) {
+                var userLocal = metadata.Attributes.get(name).Behavior === 1;
+                var d = userLocal ? new Date(value.getTime() + Xrm.Utility.getGlobalContext().userSettings.getTimeZoneOffsetMinutes() * 60000) : value;
+                done(userLocal
+                    ? d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds())
+                    : d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()));
+            }, function (error) { done('error: ' + error.message); });";
+
+        private const string ScriptErrorPrefix = "error: ";
+
         private static DateTime? TryGetValue(IWebDriver driver, ISearchContext container, DateTimeControl control)
         {
-            string field = control.Name;
             driver.WaitForTransaction();
 
-            string script = @"
-                function getDateTimeFieldValue(fieldLogicalName) {
-                    var control = Xrm.Page.getControl(fieldLogicalName);
+            var shown = (string)((IJavaScriptExecutor)driver).ExecuteAsyncScript(ShownDateTimeScript, control.Name);
+            if (shown == null)
+                return null;
 
-                    if (!control) return null;
+            if (shown.StartsWith(ScriptErrorPrefix, StringComparison.Ordinal))
+                throw new InvalidOperationException($"Could not read the '{control.Name}' date and time: {shown.Substring(ScriptErrorPrefix.Length)}.");
 
-                    var dateTimeValue = control.getAttribute().getValue();
-
-                    return dateTimeValue ? dateTimeValue.toISOString() : null;
-                }
-                return getDateTimeFieldValue(arguments[0]);
-            ";
-
-            IJavaScriptExecutor jsExecutor = (IJavaScriptExecutor)driver;
-            object result = jsExecutor.ExecuteScript(script, control.Name);
-
-            var dateTime = DateTime.Parse(result.ToString());
-
-            return dateTime;
+            return DateTime.Parse(shown, CultureInfo.InvariantCulture);
         }
 
         private static void TrySetTime(IWebDriver driver, ISearchContext container, DateTimeControl control, FormContextType formContextType)
