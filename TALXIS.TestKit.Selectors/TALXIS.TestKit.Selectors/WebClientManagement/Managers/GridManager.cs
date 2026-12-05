@@ -401,7 +401,13 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             {
                 driver.WaitUntilClickable(GridElementsLocators.QuickFind);
 
-                driver.FindElement(GridElementsLocators.QuickFind).Clear();
+                // Emptying the field does not search again: run the empty search, as Search does with its text.
+                var quickFind = driver.FindElement(GridElementsLocators.QuickFind);
+                quickFind.Click();
+                quickFind.SendKeys(Keys.Control + "a");
+                quickFind.SendKeys(Keys.Backspace);
+                quickFind.SendKeys(Keys.Enter);
+                driver.WaitForTransaction();
 
                 return true;
             });
