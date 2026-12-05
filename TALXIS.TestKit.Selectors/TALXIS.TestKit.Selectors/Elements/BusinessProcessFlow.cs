@@ -90,6 +90,15 @@ namespace TALXIS.TestKit.Selectors
         }
 
         /// <summary>
+        /// Gets the name of the active stage of the business process flow
+        /// </summary>
+        /// <returns>The name of the active stage, or null when the form has no business process flow</returns>
+        public string GetActiveStage()
+        {
+            return _bpfManager.GetActiveStage();
+        }
+
+        /// <summary>
         /// Sets the value of a text field
         /// </summary>
         /// <param name="field">Schema name of the field to retrieve</param>

@@ -305,6 +305,11 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             });
         }
 
+        internal BrowserCommandResult<string> GetActiveStage()
+        {
+            return Client.Execute(Client.GetOptions("Get Active Stage"), driver => GetActiveStageName(driver));
+        }
+
         // How long a stage, its flyout or its buttons may take to show, and the active stage to change.
         private static readonly TimeSpan StageTimeout = TimeSpan.FromSeconds(10);
 
@@ -326,7 +331,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         }
 
         private static string GetActiveStageName(IWebDriver driver) =>
-            driver.ExecuteScript("var stage = Xrm.Page.data.process && Xrm.Page.data.process.getActiveStage(); return stage ? stage.getName() : null;") as string;
+            driver.ExecuteScript("var process = Xrm.Page.data && Xrm.Page.data.process; var stage = process && process.getActiveStage(); return stage ? stage.getName() : null;") as string;
 
         private static void WaitForActiveStage(IWebDriver driver, Func<string, bool> condition, string failureMessage)
         {

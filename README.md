@@ -222,7 +222,7 @@ The kinds of app each step acts on, worked out from the step bindings (a test ke
 | `Then I should be able to see a value of '(.*)' in the '(.*)' lookup field on the business process flow` | ✓ | – |
 | `Then I should be able to see a value of '(true\|false)' in the '(.*)' boolean field on the business process flow` | ✓ | – |
 | `Then I should be able to see a value of '((?:0?[1-9]\|[12][0-9]\|3[01])[\\/\\-](?:0?[1-9]\|1[012])[\\/\\-]\d{4}(?: \d{1,2}[:-]\d{2}(?:[:-]\d{2,3})*)?)' in the '(.*)' datetime field on the business process flow` | ✓ | – |
-| `Then the record should be in the '(.*)' stage of the business process flow` | – | – |
+| `Then the record should be in the '(.*)' stage of the business process flow` | ✓ | – |
 | `When I select the '(.*)' command` | ✓ | – |
 | `When I select the '([^']+)' command under the '([^']+)' flyout` | ✓ | – |
 | `Then I should be able to see the '(.*)' command` | ✓ | – |
