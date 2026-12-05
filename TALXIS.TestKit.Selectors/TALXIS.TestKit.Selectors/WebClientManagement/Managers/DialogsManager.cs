@@ -275,10 +275,12 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
 
         internal string GetCurrentDialogLable()
         {
+            // Both exceptions are retried: the dialog and its heading can still be opening.
             return Client.Execute<string>(Client.GetOptions("Get Current Dialog Lable"), driver =>
             {
-                var dialog = GetDisplayedDialog(driver);
-                return dialog == null ? string.Empty : GetAccessibleName(driver, dialog);
+                var dialog = GetDisplayedDialog(driver) ?? throw new NoSuchElementException("No dialog is displayed.");
+                var name = GetAccessibleName(driver, dialog);
+                return string.IsNullOrEmpty(name) ? throw new NoSuchElementException("The displayed dialog has no title.") : name;
             });
         }
 
