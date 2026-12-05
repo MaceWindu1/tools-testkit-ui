@@ -347,10 +347,12 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                     By.XPath(AppElements.Xpath[AppReference.Entity.TextFieldContainer].Replace("[NAME]", control.Name)));
                 var input = fieldContainer.FindElement(By.TagName("input"));
 
-                // Click the input, enter the search criteria, and submit with Enter key.
+                // Click the input, enter the search criteria and search with the field's search button: Enter would select
+                // the first result once the flyout lists results for the text typed so far.
                 input.Click();
                 input.SendKeys(searchCriteria);
-                input.SendKeys(Keys.Enter);
+                fieldContainer.ClickWhenAvailable(EntityElementsLocators.TextFieldLookupSearchButton(control.Name),
+                    $"The '{control.Name}' lookup has no search button.");
 
                 // Wait for the lookup transaction to complete.
                 driver.WaitForTransaction();
