@@ -335,6 +335,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             });
         }
 
+        // How long the lookup flyout may take to show the results of a search.
+        private static readonly TimeSpan LookupSearchResultsTimeout = TimeSpan.FromSeconds(10);
+
         internal void SearchInLookup(string searchCriteria, LookupItem control)
         {
             Client.Execute<object>(Client.GetOptions($"Search In Lookup {searchCriteria}"), driver =>
@@ -351,6 +354,12 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
 
                 // Wait for the lookup transaction to complete.
                 driver.WaitForTransaction();
+
+                // The search results load after the app is idle again: wait until the flyout lists them or says there are none.
+                var resultsOrNoRecords = By.XPath(
+                    AppElements.Xpath[AppReference.Entity.LookupFieldResultListItem].Replace("[NAME]", control.Name) + "|" +
+                    AppElements.Xpath[AppReference.Entity.LookupFieldNoRecordsText].Replace("[NAME]", control.Name));
+                driver.WaitUntilAvailable(resultsOrNoRecords, LookupSearchResultsTimeout);
 
                 // Возвращаем значение, например, null.
                 return null;
