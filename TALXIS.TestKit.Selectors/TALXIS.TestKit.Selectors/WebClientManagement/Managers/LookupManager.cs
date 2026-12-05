@@ -203,6 +203,30 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             });
         }
 
+        // Opens the advanced lookup's list of views. A click on the picker right after the lookup opens can be lost, so it
+        // is clicked again until the list shows.
+        private static IWebElement OpenViewList(IWebDriver driver, IWebElement advancedLookup)
+        {
+            var wait = new WebDriverWait(driver, 10.Seconds()) { PollingInterval = 1.Seconds() };
+            wait.IgnoreExceptionTypes(typeof(NoSuchElementException), typeof(StaleElementReferenceException), typeof(ElementClickInterceptedException));
+            try
+            {
+                return wait.Until(d =>
+                {
+                    var list = d.FindElements(AdvancedLookupElementsLocators.ViewDropdownList).FirstOrDefault(element => element.Displayed);
+                    if (list != null)
+                        return list;
+
+                    advancedLookup.FindElement(AdvancedLookupElementsLocators.ViewSelectorCaret).Click();
+                    return null;
+                });
+            }
+            catch (WebDriverTimeoutException)
+            {
+                throw new InvalidOperationException("The list of the advanced lookup's views did not open.");
+            }
+        }
+
         // How long the advanced lookup may take to show its rows.
         private static readonly TimeSpan AdvancedLookupRowsTimeout = TimeSpan.FromSeconds(10);
 
@@ -347,12 +371,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                         "Expected Advanced Lookup dialog but it was not found.");
                 }
 
-                advancedLookup.ClickWhenAvailable(AdvancedLookupElementsLocators.ViewSelectorCaret, 10.Seconds(),
-                    "The view picker of the advanced lookup was not found.");
-
-                driver
-                    .WaitUntilAvailable(AdvancedLookupElementsLocators.ViewDropdownList, 10.Seconds(),
-                        "The list of the advanced lookup's views did not open.")
+                OpenViewList(driver, advancedLookup)
                     .ClickWhenAvailable(
                      By.XPath(AppElements.Xpath[AppReference.AdvancedLookup.ViewDropdownListItem].Replace("[NAME]", viewName)),
                      2.Seconds(),
