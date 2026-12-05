@@ -307,8 +307,9 @@
         [Then(@"I should not be able to see the '(.*)' command on the flyout of the subgrid")]
         public static void ThenIShouldNotBeAbleToSeeTheCommandOnTheFlyoutOfTheSubgrid(string commandName)
         {
-            Action act = () => XrmApp.Entity.SubGrid.WaitUntilFlyoutCommandVisible(commandName, TimeSpan.FromSeconds(1));
-            act.Should().Throw<Exception>($"The command '{commandName}' should not be visible on the flyout of the subgrid.");
+            // A flyout must be open: otherwise every command would count as not shown.
+            XrmApp.Entity.SubGrid.IsFlyoutCommandShown(commandName)
+                .Should().BeFalse($"the command '{commandName}' should not be visible on the flyout of the subgrid");
         }
 
         /// <summary>

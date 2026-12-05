@@ -420,9 +420,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 if (!subGrid.TryFindElement(EntityElementsLocators.SubGridCommandBar( subGridName), out var subGridCommandBar))
                     throw new InvalidOperationException($"Unable to locate the Commandbar for {subGridName}.");
 
-                // Click on a command (if it is in the CommandBar)
+                // Click on a command (if it is in the CommandBar), and on a command under it when it opens a flyout
                 if (TryClickCommand(subGridCommandBar, name, driver))
-                    return true;
+                    return ClickSubMenuCommands(driver, name, subName, subSecondName, subGridName);
 
                 // Click on a command in “More Commands”
                 if (!TryClickMoreCommands(subGridCommandBar, name, driver, subGridName))

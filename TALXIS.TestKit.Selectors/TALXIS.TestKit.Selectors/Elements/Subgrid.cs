@@ -112,6 +112,12 @@ namespace TALXIS.TestKit.Selectors
         }
 
         /// <summary>
+        /// Gets whether the open flyout of a subgrid command shows a command. Fails when no flyout is open.
+        /// </summary>
+        /// <param name="commandName">The name of the command.</param>
+        public bool IsFlyoutCommandShown(string commandName) => _entityManager.IsFlyoutCommandShown(commandName);
+
+        /// <summary>
         /// Open a record on a subgrid
         /// </summary>
         /// <param name="subgridName">schemaName of the SubGrid control</param>

@@ -2186,6 +2186,27 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         /// <param name="commandName">The name of the command.</param>
         /// <param name="timeout">The maximum time to wait.</param>
         /// <returns>The flyout command element.</returns>
+        // How long a command of an open flyout may take to show (some flyouts load their commands after they open).
+        private static readonly TimeSpan FlyoutCommandSettleTimeout = TimeSpan.FromSeconds(2);
+
+        /// <summary>
+        /// Gets whether the open flyout shows a command. Fails when no flyout is open.
+        /// </summary>
+        internal bool IsFlyoutCommandShown(string commandName)
+        {
+            var container = GetFlyoutContainer();
+            var commandLocator = By.XPath(AppElements.Xpath[AppReference.Entity.SubGridOverflowButton].Replace("[NAME]", commandName));
+            try
+            {
+                return new WebDriverWait(Client.Browser.Driver, FlyoutCommandSettleTimeout)
+                    .Until(_ => container.FindElements(commandLocator).Any(command => command.Displayed));
+            }
+            catch (WebDriverTimeoutException)
+            {
+                return false;
+            }
+        }
+
         internal IWebElement WaitUntilFlyoutCommandVisible(string commandName, TimeSpan timeout)
         {
             var container = GetFlyoutContainer();
