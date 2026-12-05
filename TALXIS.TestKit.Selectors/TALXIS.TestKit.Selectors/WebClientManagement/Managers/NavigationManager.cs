@@ -657,7 +657,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             return Client.Execute<string>(Client.GetOptions("Get Area Text"), driver =>
             {
                 return driver
-                    .WaitUntilAvailable(By.Id("areaSwitcherContainer"))
+                    .WaitUntilAvailable(By.Id("areaSwitcherContainer"), "No area switcher is shown, so the current area cannot be read.")
                     .Text;
             });
         }
@@ -684,7 +684,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 // An h3 in older versions of the unified interface, a span in newer ones.
                 var locator = By.XPath($"//*[@data-id='sitemap-sitemapAreaGroup-{groupNameWithoutWhitespace}']");
 
-                return driver.WaitUntilAvailable(locator).Text;
+                return driver.WaitUntilAvailable(locator, $"No group with the name '{groupName}' is shown in the sitemap.").Text;
             });
         }
 
