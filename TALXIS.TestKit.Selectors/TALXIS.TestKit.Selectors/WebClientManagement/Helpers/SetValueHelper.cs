@@ -902,8 +902,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
 
             driver.RepeatUntil(() =>
             {
-                timeField.Clear();
+                // After Clear() the time combobox kept its previous time: select the time and type over it instead.
                 timeField.Click();
+                timeField.SendKeys(Keys.Control + "a");
                 timeField.SendKeys(time);
                 timeField.SendKeys(Keys.Tab);
                 driver.WaitForTransaction();
