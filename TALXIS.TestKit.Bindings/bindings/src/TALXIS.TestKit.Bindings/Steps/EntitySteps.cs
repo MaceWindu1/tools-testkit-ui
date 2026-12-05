@@ -82,7 +82,7 @@
         /// Clears the value for the field.
         /// </summary>
         /// <param name="field">The field name.</param>
-        [When(@"I clear the '(.*)' (?:currency|numeric|text|boolean) field")]
+        [When(@"I clear the '(.*)' (?:currency|numeric|text) field")]
         public static void WhenIClearTheField(string field)
         {
             XrmApp.Entity.ClearValue(field);
@@ -109,7 +109,7 @@
         }
 
         /// <summary>
-        /// Clears the value for the boolean field.
+        /// Clears the value for the datetime field.
         /// </summary>
         /// <param name="field">The field.</param>
         [When(@"I clear the '(.*)' datetime field")]
