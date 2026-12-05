@@ -470,12 +470,15 @@ namespace TALXIS.TestKit.Selectors
             { "Grid_ChartSelector"           , "//span[contains(@id,'ChartSelector')]"},
             { "Grid_ChartViewList"           , "//ul[contains(@role,'listbox')]"},
             //{ "Grid_SortColumn",            "//div[contains(@ref,'gridHeader')]//label[@title='[COLNAME]']"},
-            { "Grid_SortColumn",            "//div[contains(@role,'columnheader')]//label[@title='[COLNAME]']"},
+            // The header's menu button shows the column name as the text of a tooltip host in its label (the tooltip holds a
+            // hidden copy of it).
+            { "Grid_SortColumn",            "//div[@role='columnheader']//div[@data-testid='columnHeader'][.//label/div[normalize-space(text())='[COLNAME]']]"},
             { "Grid_Cells", ".//div[@role='gridcell']"},
             { "Grid_CellContainer"    ,"//div[@role='grid'][@data-id='grid-cell-container']"},
             { "Grid_ViewSelector"   , "//button[contains(@id,'ViewSelector')]" },
             //{ "Grid_ViewContainer"   , "//div[contains(@data-id,'ViewSelector')]//div[@role='group']//ul" },
-            { "Grid_ViewContainer"   , "//div[contains(@aria-label,'Views')]" },
+            // The view picker lists the views as radio menu items of a menu (its other menu holds the view actions).
+            { "Grid_ViewContainer"   , "//ul[@role='menu'][.//button[@role='menuitemradio']]" },
             //{ "Grid_ViewSelectorMenuItem", ".//span[contains(@class, 'ms-ContextualMenu-itemText')]" },
             { "Grid_ViewSelectorMenuItem", ".//li[contains(@class, 'ms-ContextualMenu-item')]" },
             { "Grid_SubArea"   , "//*[contains(@data-id,'[NAME]')]"},

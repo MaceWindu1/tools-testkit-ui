@@ -298,7 +298,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                         continue;
 
                     //var key = viewItem.FindElement(GridElementsLocators.ViewSelectorMenuItem).Text.ToLowerString();
-                    var key = viewItem.Text.ToLowerString();
+                    // The item shows the view's name in its first label, followed by tags such as 'Default'.
+                    var name = viewItem.FindElements(By.TagName("label")).FirstOrDefault();
+                    var key = (name?.Text ?? viewItem.Text).ToLowerString();
 
                     if (string.IsNullOrWhiteSpace(key))
                         continue;
@@ -444,7 +446,8 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                     5.Seconds(),
                     $"Unable to find subgrid named {subGridName}.");
 
-                subGrid.ClickWhenAvailable(By.XPath("//div[@role='columnheader']//span[@role='checkbox']"));
+                // The subgrid's own status column header holds the select-all checkbox.
+                subGrid.ClickWhenAvailable(By.XPath(".//div[@role='columnheader'][@col-id='__row_status']//div[contains(@class,'ms-Checkbox')]"));
                 driver.WaitForTransaction();
 
                 return true;
