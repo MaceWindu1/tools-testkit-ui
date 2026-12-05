@@ -274,14 +274,20 @@
                 var directoryToDelete = currentProfileDirectory;
                 currentProfileDirectory = null;
 
-                // CrashpadMetrics-active.pma file can continue to be locked even after quitting Chrome. Requires retries.
-                Policy
+                // Files such as CrashpadMetrics-active.pma or visual_model_desktop.tflite can continue to be locked even after quitting Chrome. Requires retries.
+                var deletion = Policy
                     .Handle<UnauthorizedAccessException>()
+                    .Or<IOException>()
                     .WaitAndRetry(3, retry => (retry * 5).Seconds())
                     .ExecuteAndCapture(() =>
                     {
                         Directory.Delete(directoryToDelete, true);
                     });
+
+                if (deletion.FinalException != null)
+                {
+                    Console.WriteLine($"Failed to delete the profile directory: {deletion.FinalException.Message}.");
+                }
             }
         }
 

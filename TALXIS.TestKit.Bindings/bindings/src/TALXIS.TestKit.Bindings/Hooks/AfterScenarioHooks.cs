@@ -112,7 +112,16 @@
 
             if (Directory.Exists(tempProfilesDirectory))
             {
-                Directory.Delete(tempProfilesDirectory, true);
+                try
+                {
+                    Directory.Delete(tempProfilesDirectory, true);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    // A browser that is still exiting, or one of a scenario running in parallel, can keep files of its profile locked.
+                    // Leftover profiles do not affect the result of the scenario, so don't fail it in the cleanup.
+                    Console.WriteLine($"Failed to delete the temporary profiles: {ex.Message}.");
+                }
             }
         }
     }
