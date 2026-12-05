@@ -295,6 +295,8 @@ namespace TALXIS.TestKit.Selectors
             public static string AssignDialogUserTeamLookupResults = "AssignDialog_UserTeamLookupResults";
             public static string AssignDialogOKButton = "AssignDialog_OKButton";
             public static string AssignDialogToggle = "AssignDialog_ToggleField";
+            public static string ErrorDialog = "Dialog_ErrorDialog";
+            public static string ErrorDialogMessage = "Dialog_ErrorDialogMessage";
             public static string InPageDialog = "Dialog_InPageDialog";
             public static string ConfirmButton = "Dialog_ConfirmButton";
             public static string CancelButton = "Dialog_CancelButton";
@@ -689,6 +691,8 @@ namespace TALXIS.TestKit.Selectors
             { "AssignDialog_ToggleField" , "//label[contains(@data-id,'rdoMe_id.fieldControl-checkbox-inner-first')]" },
             { "AssignDialog_UserTeamLookupResults" , "//ul[contains(@data-id,'systemuserview_id.fieldControl-LookupResultsDropdown_systemuserview_id_tab')]" },
             { "AssignDialog_OKButton" , "//button[contains(@data-id, 'ok_id')]" },
+            { "Dialog_ErrorDialog" , "//div[contains(@data-id,'errorDialogdialog')]" },
+            { "Dialog_ErrorDialogMessage" , ".//*[contains(@data-id,'errorDialog_subtitle')]" },
             { "CloseOpportunityDialog_OKButton" , "//button[contains(@data-id, 'ok_id')]" },
             { "CloseOpportunityDialog_CancelButton" , "//button[contains(@data-id, 'cancel_id')]" },
             { "CloseActivityDialog_CloseButton" , ".//button[contains(@data-id, 'ok_id')]" },

@@ -22,7 +22,8 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             //Click the Assign Button on the Entity Record
             Client.ThinkTime(thinkTime);
 
-            return Client.Execute(Client.GetOptions($"Assign Entity"), driver =>
+            // Not retried, as the assign dialog it opens is not.
+            return Client.Execute(Client.GetNoRetryOptions($"Assign Entity"), driver =>
             {
                 var assignBtn = driver.WaitUntilAvailable(EntityElementsLocators.Assign,
                     "Assign Button is not available");

@@ -14,7 +14,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
 
         internal static BrowserCommandResult<bool> AssignDialog(Dialogs.AssignTo to, WebClient client, string userOrTeamName = null)
         {
-            return client.Execute(client.GetOptions($"Assign to User or Team Dialog"), driver =>
+            // Not retried: a second attempt would act on a half-filled dialog or on the error dialog and hide the first error
+            // (the steps below wait for what they need).
+            return client.Execute(client.GetNoRetryOptions($"Assign to User or Team Dialog"), driver =>
             {
                 if (!SwitchToDialog(client))
                     throw new InvalidOperationException("No assign dialog is displayed.");
@@ -45,6 +47,13 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
                 //Click Assign
                 driver.ClickWhenAvailable(DialogsElementsLocators.AssignDialogOKButton, TimeSpan.FromSeconds(5),
                     "Unable to click the OK button in the assign dialog");
+
+                // The server can refuse the assignment (for example to a team without a security role): it then shows
+                // an error dialog after the assign dialog closes.
+                driver.WaitUntil(d => !d.HasElement(DialogsElementsLocators.AssignDialogOKButton), TimeSpan.FromSeconds(10));
+                driver.WaitForTransaction();
+                if (driver.TryFindElement(DialogsElementsLocators.ErrorDialog, out var errorDialog))
+                    throw new InvalidOperationException($"The assignment failed: {errorDialog.FindElement(DialogsElementsLocators.ErrorDialogMessage).Text}");
 
                 return true;
             });
