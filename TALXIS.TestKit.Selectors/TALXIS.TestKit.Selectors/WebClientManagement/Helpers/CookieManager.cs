@@ -19,6 +19,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
         // The cookies that hold the sign-in session; the others cannot sign in without one of them.
         private static readonly HashSet<string> SessionCookieNames = new HashSet<string> { "ESTSAUTH", "ESTSAUTHPERSISTENT" };
 
+        // The sign-in cookie of 'Stay signed in', which lasts months.
+        private const string PersistentSessionCookieName = "ESTSAUTHPERSISTENT";
+
         static CookieManager()
         {
             UserLoginCookies = new ConcurrentDictionary<string, IEnumerable<Cookie>>();
@@ -78,14 +81,16 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
 
                 var cookies = JsonConvert.DeserializeObject<List<SerializableCookie>>(File.ReadAllText(userCookieFilePath));
 
-                // The short-lived esctx-* cookies expire within the hour while the sign-in cookies last months: skip
-                // the expired ones, and give up only when a sign-in cookie has expired or none was saved.
+                // The short-lived esctx-* cookies expire within the hour while a persistent sign-in lasts months: with
+                // one, skip the expired cookies. Without one, the saved cookies sign in only while none has expired.
                 var validCookies = cookies
                     .Where(cookie => cookie.Expiry is null || cookie.Expiry >= currentDateTime)
                     .ToList();
-                var sessionCookies = cookies.Where(cookie => SessionCookieNames.Contains(cookie.Name)).ToList();
+                var hasSessionCookie = cookies.Any(cookie => SessionCookieNames.Contains(cookie.Name));
+                var hasPersistentSession = cookies.Any(cookie =>
+                    cookie.Name == PersistentSessionCookieName && cookie.Expiry is not null && cookie.Expiry >= currentDateTime);
 
-                if (sessionCookies.Count == 0 || sessionCookies.Any(cookie => !validCookies.Contains(cookie)))
+                if (!hasSessionCookie || (validCookies.Count < cookies.Count && !hasPersistentSession))
                 {
                     UserLoginCookies.TryRemove(userName, out _);
 

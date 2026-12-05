@@ -42,6 +42,28 @@ namespace TALXIS.TestKit.Bindings.Tests
         }
 
         [TestMethod]
+        public void DropsASignInWithoutStaySignedInWhenAnyCookieHasExpired()
+        {
+            var user = SaveCookies(
+                Cookie("ESTSAUTH", null),
+                Cookie("esctx-expired", DateTime.Now.AddMinutes(-30)));
+
+            Assert.IsFalse(CookieManager.TryLoadCookies(null, user));
+            Assert.IsFalse(File.Exists(CookieFile(user)));
+        }
+
+        [TestMethod]
+        public void KeepsASignInWithoutStaySignedInWhileNoCookieHasExpired()
+        {
+            var user = SaveCookies(
+                Cookie("ESTSAUTH", null),
+                Cookie("esctx-valid", DateTime.Now.AddMinutes(30)));
+
+            Assert.IsTrue(CookieManager.TryLoadCookies(null, user));
+            Assert.IsTrue(File.Exists(CookieFile(user)));
+        }
+
+        [TestMethod]
         public void DropsSavedCookiesWithoutASignInCookie()
         {
             var user = SaveCookies(Cookie("esctx-valid", DateTime.Now.AddMinutes(30)));
