@@ -1050,6 +1050,11 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
 
                 SetInputValue(driver, input, value);
 
+                // The field's control commits what was typed only when the input loses focus: until then the form (and a
+                // save) still has the old value, and an emptied field keeps it. (A lookup must keep focus for its results.)
+                ((IJavaScriptExecutor)driver).ExecuteScript("arguments[0].blur();", input);
+                driver.WaitForTransaction();
+
                 return true;
             });
         }
@@ -1542,9 +1547,6 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 failureCallback: () => throw new InvalidOperationException($"Timeout after 10 seconds. Expected: {value}. Actual: {input.GetAttribute("value")}")
             );
 
-            // The field's control commits what was typed only when the input loses focus: until then the form (and a save)
-            // still has the old value, and an emptied field keeps it.
-            ((IJavaScriptExecutor)driver).ExecuteScript("arguments[0].blur();", input);
             driver.WaitForTransaction();
         }
 
