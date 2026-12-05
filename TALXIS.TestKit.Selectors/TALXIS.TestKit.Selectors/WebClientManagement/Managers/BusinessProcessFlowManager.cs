@@ -179,25 +179,41 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         /// Gets the value a text, number, currency or date field shows on the business process flow.
         /// </summary>
         internal BrowserCommandResult<string> GetValue(string field) =>
-            Client.Execute(Client.GetOptions($"Get BPF Value: {field}"), driver => EntityManager.GetTextValue(driver, OpenField(driver, field), field));
+            Client.Execute(Client.GetOptions($"Get BPF Value: {field}"), driver =>
+            {
+                var (container, logicalName) = OpenField(driver, field);
+                return EntityManager.GetTextValue(driver, container, logicalName);
+            });
 
         /// <summary>
         /// Gets the value a lookup shows on the business process flow.
         /// </summary>
         internal BrowserCommandResult<string> GetValue(LookupItem control) =>
-            Client.Execute(Client.GetOptions($"Get BPF Lookup Value: {control.Name}"), driver => EntityManager.TryGetValue(OpenField(driver, control.Name), control));
+            Client.Execute(Client.GetOptions($"Get BPF Lookup Value: {control.Name}"), driver =>
+            {
+                var (container, logicalName) = OpenField(driver, control.Name);
+                return EntityManager.TryGetValue(container, new LookupItem { Name = logicalName });
+            });
 
         /// <summary>
         /// Gets the value a choice shows on the business process flow.
         /// </summary>
         internal BrowserCommandResult<string> GetValue(OptionSet control) =>
-            Client.Execute(Client.GetOptions($"Get BPF OptionSet Value: {control.Name}"), driver => EntityManager.TryGetValue(OpenField(driver, control.Name), control));
+            Client.Execute(Client.GetOptions($"Get BPF OptionSet Value: {control.Name}"), driver =>
+            {
+                var (container, logicalName) = OpenField(driver, control.Name);
+                return EntityManager.TryGetValue(container, new OptionSet { Name = logicalName });
+            });
 
         /// <summary>
         /// Gets the value a two-option field shows on the business process flow.
         /// </summary>
         internal BrowserCommandResult<bool> GetValue(BooleanItem option) =>
-            Client.Execute(Client.GetOptions($"Get BPF BooleanItem Value: {option.Name}"), driver => EntityManager.GetBooleanValue(driver, OpenField(driver, option.Name), option));
+            Client.Execute(Client.GetOptions($"Get BPF BooleanItem Value: {option.Name}"), driver =>
+            {
+                var (container, logicalName) = OpenField(driver, option.Name);
+                return EntityManager.GetBooleanValue(driver, container, new BooleanItem { Name = logicalName });
+            });
 
         /// <summary>
         /// Gets the logical name of a field on the business process flow from its logical name or its label.
@@ -295,11 +311,12 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             return flyout;
         }
 
-        // The stage of the active process that has a step for the field (by logical name or label): [stage, logical name].
+        // The stage on the record's path through the process that has a step for the field (by logical name or label):
+        // [stage, logical name]. Stages on branches the record does not take are not shown.
         private const string FindFieldScript = @"
             var field = arguments[0];
-            var process = Xrm.Page.data.process && Xrm.Page.data.process.getActiveProcess();
-            var stages = process ? process.getStages().get() : [];
+            var process = Xrm.Page.data.process;
+            var stages = process && process.getActiveProcess() ? process.getActivePath().get() : [];
             for (var i = 0; i < stages.length; i++) {
                 var step = stages[i].getSteps().get().find(function (s) { return s.getAttribute() === field || s.getName() === field; });
                 if (step) { return [stages[i].getName(), step.getAttribute()]; }
@@ -316,15 +333,17 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         }
 
         /// <summary>
-        /// Opens the stage that holds a field and returns the field's container in the stage's flyout: a stage renders its
-        /// fields only while it is open, and the form body can show the same columns.
+        /// Opens the stage that holds a field (by logical name or label) and returns the field's container in the stage's
+        /// flyout and its logical name: a stage renders its fields only while it is open, and the form body can show the
+        /// same columns.
         /// </summary>
-        internal static IWebElement OpenField(IWebDriver driver, string field)
+        internal static (IWebElement Container, string LogicalName) OpenField(IWebDriver driver, string field)
         {
             var (stage, logicalName) = FindField(driver, field);
             OpenStage(driver, stage);
-            return driver.WaitUntilAvailable(BusinessProcessFlowElementsLocators.FieldContainer(logicalName), StageTimeout,
+            var container = driver.WaitUntilAvailable(BusinessProcessFlowElementsLocators.FieldContainer(logicalName), StageTimeout,
                 $"The '{stage}' stage of the business process flow does not show the '{field}' field.");
+            return (container, logicalName);
         }
 
         private static string GetActiveStageName(IWebDriver driver) =>

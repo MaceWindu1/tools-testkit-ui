@@ -143,7 +143,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
                     fieldContainer = entityContext.WaitUntilAvailable(EntityElementsLocators.TextFieldContainer(field));
                     break;
                 case FormContextType.BusinessProcessFlow:
-                    fieldContainer = BusinessProcessFlowManager.OpenField(driver, field);
+                    fieldContainer = BusinessProcessFlowManager.OpenField(driver, field).Container;
                     break;
                 case FormContextType.Header:
                     // Initialize the Header context
@@ -765,16 +765,8 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
             }
             else if (formContextType == FormContextType.BusinessProcessFlow)
             {
-                // Initialize the Business Process Flow context
-                var formContext = driver.WaitUntilAvailable(BusinessProcessFlowElementsLocators.BusinessProcessFlowFormContext);
-                fieldContainer = formContext.WaitUntilAvailable(xpathToInput, $"DateTime Field: '{controlName}' does not exist");
-
-                var strExpanded = fieldContainer.GetAttribute("aria-expanded");
-
-                if (strExpanded == null)
-                {
-                    fieldContainer = formContext.FindElement(EntityElementsLocators.TextFieldContainer(controlName));
-                }
+                // A stage shows its fields only while it is open.
+                fieldContainer = BusinessProcessFlowManager.OpenField(driver, controlName).Container;
             }
             else if (formContextType == FormContextType.Header)
             {
