@@ -541,7 +541,8 @@ namespace TALXIS.TestKit.Selectors
             // last one shown (GridManager.FindOpenFlyout).
             { "Entity_SubGridOverflowContainer", "//div[@id='__fluentPortalMountNode']//ul[@role='menu']" },
             { "Entity_SubGridCommandOverflowButton", ".//button[contains(@data-id, 'OverflowButton')]" },
-            { "Entity_SubGridOverflowButton", ".//button[contains(@aria-label, '[NAME]')]" },
+            // A flyout command's label is its text; its aria-label can say more (e.g. 'See associated records').
+            { "Entity_SubGridOverflowButton", ".//button[contains(@aria-label, '[NAME]') or .//span[normalize-space(text())='[NAME]']]" },
             { "Entity_SubGridHighDensityList", ".//div[contains(@data-lp-id, \"ReadOnlyGrid|[NAME]\") and contains(@class, 'editableGrid')]" },
             { "Entity_EditableSubGridList", ".//div[contains(@data-lp-id, \"[NAME]\") and contains(@class, 'editableGrid') and not(contains(@class, 'readonly'))]" },
             { "Entity_EditableSubGridListCells", ".//div[contains(@wj-part, 'cells') and contains(@class, 'wj-cells') and contains(@role, 'grid')]" },
