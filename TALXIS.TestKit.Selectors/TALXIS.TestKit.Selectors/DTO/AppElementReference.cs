@@ -575,7 +575,7 @@ namespace TALXIS.TestKit.Selectors
             { "Entity_BooleanFieldToggle", "//div[contains(@data-id, '[NAME].fieldControl-toggle-container')]"},
             { "Entity_OptionSetFieldContainer", ".//div[@data-id='[NAME].fieldControl-option-set-container']" },
             { "Entity_NewLookOptionsetStatusCombo", "//div[contains(@class, 'fui-Dropdown')]"},
-            { "Entity_NewLookOptionsetStatusComboButton", "//button[contains(@data-id, '[NAME].fieldControl-option-set-select')]"},
+            { "Entity_NewLookOptionsetStatusComboButton", ".//button[contains(@data-id, '[NAME].fieldControl-option-set-select')]"},
             { "Entity_NewLookOptionsetStatusComboList", "//div[contains(@class, 'fui-Listbox')]"},
             { "Entity_OldLookOptionsetStatusCombo", "//div[contains(@data-id, '[NAME].fieldControl-pickliststatus-comboBox')]"},
             { "Entity_OldLookOptionsetStatusComboButton", "//div[contains(@id, '[NAME].fieldControl-pickliststatus-comboBox_button')]"},
