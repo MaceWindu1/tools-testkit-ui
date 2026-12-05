@@ -7,6 +7,7 @@ using System.Threading;
 using Newtonsoft.Json;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Interactions;
+using OpenQA.Selenium.Support.UI;
 using TALXIS.TestKit.Selectors.DTO.Locators;
 using TALXIS.TestKit.Selectors.WebClientManagement.Helpers;
 using TALXIS.TestKit.Selectors.Browser;
@@ -749,11 +750,12 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                         if (!driver.HasElement(rows))
                             throw new NoSuchElementException($"The grid shows no rows, so it has no row {index}.");
 
-                        // Paging down past the last row shows no new row: the grid has no row with that index.
+                        // Paging down past the last row shows no new row: the grid has no row with that index. The grid
+                        // loads more rows as it scrolls, so a later row gets a few seconds to show first.
                         var previousLastRow = lastRowInCurrentView;
                         lastRowInCurrentView = ClickGridAndPageDown(driver, grid, lastRowInCurrentView, gridType);
                         if (lastRowInCurrentView == previousLastRow)
-                            lastRow = true;
+                            lastRow = !WaitForRowAfter(driver, rows, previousLastRow);
                     }
                     else
                     {
@@ -1048,6 +1050,24 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             });
         }
 
+        // How long the grid may take to show the rows it loads when it is scrolled to the end of the loaded ones.
+        private static readonly TimeSpan MoreRowsTimeout = TimeSpan.FromSeconds(5);
+
+        // Whether the grid shows a row after the given one within a few seconds.
+        private static bool WaitForRowAfter(IWebDriver driver, By rows, int rowIndex)
+        {
+            var wait = new WebDriverWait(driver, MoreRowsTimeout);
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException));
+            try
+            {
+                return wait.Until(d => d.FindElements(rows).Any(row => Convert.ToInt32(row.GetAttribute("row-index")) > rowIndex));
+            }
+            catch (WebDriverTimeoutException)
+            {
+                return false;
+            }
+        }
+
         private static int ClickGridAndPageDown(IWebDriver driver, IWebElement grid, int lastKnownFloor, Grid.GridType gridType)
         {
             Actions actions = new Actions(driver);
@@ -1073,7 +1093,8 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             }
 
             var CurrentRows = driver.FindElements(rowGroupLocator);
-            var lastFloor = CurrentRows.Where(x => Convert.ToInt32(x.GetAttribute("row-index")) == lastKnownFloor).First();
+            // After a retry the grid can still be scrolled down, with that row no longer in the page: page on from the last.
+            var lastFloor = CurrentRows.FirstOrDefault(x => Convert.ToInt32(x.GetAttribute("row-index")) == lastKnownFloor) ?? CurrentRows.Last();
             //var topRow = driver.FindElement(topRowLocator);
             var topRow = CurrentRows.First();
             var firstCell = lastFloor.FindElement(By.XPath("//div[@aria-colindex='1']"));
