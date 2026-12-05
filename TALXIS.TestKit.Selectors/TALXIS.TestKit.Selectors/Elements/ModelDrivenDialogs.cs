@@ -74,7 +74,11 @@ namespace TALXIS.TestKit.Selectors
                     _xrmApp.Dialogs.SetValue(new OptionSet { Name = fieldLogicalName, Value = value });
                     break;
                 case "boolean":
-                    _xrmApp.Dialogs.SetValue(new BooleanItem { Name = fieldLogicalName, Value = bool.Parse(value) });
+                    // A two-option field takes 'true' / 'false' or one of the labels it shows.
+                    if (bool.TryParse(value, out var boolValue))
+                        _xrmApp.Dialogs.SetValue(new BooleanItem { Name = fieldLogicalName, Value = boolValue });
+                    else
+                        _xrmApp.Dialogs.SetValue(new OptionSet { Name = fieldLogicalName, Value = value });
                     break;
                 case "datetime":
                     _xrmApp.Dialogs.SetValue(new DateTimeControl(fieldLogicalName) { Value = DateTime.Parse(value, CultureInfo.CurrentCulture) });
