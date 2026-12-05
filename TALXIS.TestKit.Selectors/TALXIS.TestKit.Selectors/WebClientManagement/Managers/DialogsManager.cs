@@ -221,7 +221,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
         {
             return Client.Execute<bool>(Client.GetOptions("Check If Dialog Is Visible"), driver =>
             {
-                return driver.IsVisible(By.CssSelector($"div[role='dialog']"));
+                return driver.IsVisible(DialogsElementsLocators.Displayed);
             });
         }
 

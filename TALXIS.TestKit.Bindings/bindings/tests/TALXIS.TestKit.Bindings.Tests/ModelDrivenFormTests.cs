@@ -173,6 +173,27 @@ namespace TALXIS.TestKit.Bindings.Tests
             Assert.IsTrue(this.app.Dialogs.IsButtonShown("Next", shown: false));
         }
 
+        // A teaching popover has the dialog role and opens later in the page than the dialogs.
+        private const string TeachingPopover = "document.body.insertAdjacentHTML('beforeend', '<div role=\"dialog\" aria-modal=\"true\" class=\"fui-PopoverSurface fui-TeachingPopoverSurface\"><h2>Tip</h2><button title=\"Got it\">Got it</button></div>');";
+
+        [TestMethod]
+        public void IgnoresAPopoverOnTopOfTheDialogs()
+        {
+            PortalTestPage.Run(TeachingPopover);
+
+            Assert.IsTrue(this.app.Dialogs.IsTextShown("Leave the wizard?"));
+            Assert.IsTrue(this.app.Dialogs.IsButtonShown("Got it", shown: false));
+        }
+
+        [TestMethod]
+        public void APopoverAloneIsNotADialog()
+        {
+            PortalTestPage.Run("document.querySelectorAll('div[role=dialog]').forEach(dialog => dialog.remove());");
+            PortalTestPage.Run(TeachingPopover);
+
+            Assert.IsTrue(this.app.Dialogs.IsDialogShown(shown: false));
+        }
+
         [TestMethod]
         public void OpensARecordAndWaitsForItsFormToShowIt()
         {

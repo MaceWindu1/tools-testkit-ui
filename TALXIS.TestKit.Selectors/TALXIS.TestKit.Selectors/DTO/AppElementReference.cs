@@ -692,8 +692,9 @@ namespace TALXIS.TestKit.Selectors
             { "CloseOpportunityDialog_CancelButton" , "//button[contains(@data-id, 'cancel_id')]" },
             { "CloseActivityDialog_CloseButton" , ".//button[contains(@data-id, 'ok_id')]" },
             { "CloseActivityDialog_CancelButton" , ".//button[contains(@data-id, 'cancel_id')]" },
-            { "Dialog_DialogContext", "//div[contains(@role, 'dialog')]" },
-            { "Dialog_Displayed", "//div[@role='dialog']" },
+            // Fluent popovers (e.g. a teaching popover) have the dialog role too, but they are not dialogs of the app.
+            { "Dialog_DialogContext", "//div[contains(@role, 'dialog') and not(contains(@class, 'fui-PopoverSurface'))]" },
+            { "Dialog_Displayed", "//div[@role='dialog' and not(contains(@class, 'fui-PopoverSurface'))]" },
             { "Dialog_ButtonByLabel", ".//button[@title=[LABEL] or @aria-label=[LABEL]]" },
             { "Dialog_CloseButton", ".//button[@aria-label='Close' or @title='Close']" },
             { "Dialog_Text", ".//*[contains(text(), [LABEL])]" },
