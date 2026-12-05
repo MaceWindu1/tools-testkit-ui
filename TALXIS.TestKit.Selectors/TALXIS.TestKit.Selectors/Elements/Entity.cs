@@ -131,10 +131,10 @@ namespace TALXIS.TestKit.Selectors
         /// <summary>
         /// Clears a value from the text or date field provided
         /// </summary>
-        /// <param name="field"></param>
+        /// <param name="field">The field's logical name or label.</param>
         public void ClearValue(string field)
         {
-            _entityManager.ClearValue(field, FormContextType.Entity);
+            _entityManager.ClearValue(ResolveFieldLogicalName(field), FormContextType.Entity);
         }
 
         /// <summary>
