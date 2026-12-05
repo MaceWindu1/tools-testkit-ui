@@ -148,8 +148,10 @@ namespace TALXIS.TestKit.Selectors
             public static string EditableSubGridCells = "Entity_EditableSubGridCells";
             public static string SubGridControl = "Entity_SubGridControl";
             public static string SubGridCells = "Entity_SubGridCells";
-            public static string SubGridRows = "Entity_SubGridRows";
             public static string SubGridRowWithValue = "Entity_SubGridRowWithValue";
+            public static string SubGridDataRows = "Entity_SubGridDataRows";
+            public static string SubGridRowSelectionCell = "Entity_SubGridRowSelectionCell";
+            public static string SubGridCollapsedGroupToggle = "Entity_SubGridCollapsedGroupToggle";
             public static string SubGridRowsHighDensity = "Entity_SubGridRowsHighDensity";
             public static string SubGridDataRowsEditable = "Entity_SubGridDataRowsEditable";
             public static string SubGridHeaders = "Entity_SubGridHeaders";
@@ -548,10 +550,18 @@ namespace TALXIS.TestKit.Selectors
             { "Entity_EditableSubGridCells", ".//div[@role='gridcell']" },
             { "Entity_SubGridControl", "//div[contains(@data-lp-id, 'MscrmControls.Grid.PCFGridControl')]" },
             { "Entity_SubGridCells",".//div[@role='gridcell']"},
-            { "Entity_SubGridRows",".//div[@role='row' and ./div[@role='gridcell']]"},
             // A subgrid row whose cell of a column (col-id is the column's logical name) shows a value as the grid shows it.
             // The cell holds its text twice (shown and for its tooltip), so a text of the cell is compared, not all of it.
-            { "Entity_SubGridRowWithValue",".//div[@role='row'][./div[@role='gridcell'][@col-id='[COLUMN]'][.//text()[normalize-space(.)=[VALUE]]]]"},
+            // Only rows of records: not the rows of groups or the pinned rows of totals, which can show the value too.
+            { "Entity_SubGridRowWithValue",".//div[@role='row' and @row-id and not(contains(@class,'ag-row-group')) and not(contains(@class,'ag-row-pinned'))][./div[@role='gridcell'][@col-id='[COLUMN]'][.//text()[normalize-space(.)=[VALUE]]]]"},
+            // A subgrid's record rows (row-id is the record's id), without the rows of groups. A grid that pins columns (the
+            // TALXIS grid) also has a copy of each row in the pinned container: only the rows of the scrolling one are taken.
+            { "Entity_SubGridDataRows",".//div[contains(@class,'ag-center-cols-container')]/div[@role='row' and @row-id and not(contains(@class,'ag-row-group'))]"},
+            // The selection cell of a record's row: the first cell of its first copy, which is in the pinned container when
+            // the grid pins its selection column.
+            { "Entity_SubGridRowSelectionCell","(.//div[@role='row' and @row-id='[ID]'])[1]/div[@role='gridcell'][1]"},
+            // The expand button of a collapsed group of rows (the TALXIS grid shows the groups of a grouped view collapsed).
+            { "Entity_SubGridCollapsedGroupToggle",".//div[@role='row' and contains(@class,'ag-row-group-contracted')]//button[.//i[@data-icon-name='ChevronRight']]"},
             { "Entity_SubGridRowsHighDensity",".//div[contains(@class,'wj-row') and contains(@role, 'row') and contains(@aria-label, 'Data')]"},
             { "Entity_SubGridDataRowsEditable",".//div[contains(@class,'wj-row') and contains(@role, 'row') and contains(@aria-label, 'Data')]"},
             { "Entity_SubGridHeaders",".//div[contains(@class,'grid-header-text')]"},

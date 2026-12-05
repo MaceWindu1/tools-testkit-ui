@@ -824,19 +824,15 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 // Read Only Grid Found
                 if (subGridRecordList != null && foundGrid)
                 {
-                    var subGridRecordRows = subGrid.FindElements(EntityElementsLocators.SubGridListCells( subgridName));
-                    if (subGridRecordRows == null)
-                        throw new NoSuchElementException($"No records were found for subgrid {subgridName}");
                     Actions actions = new Actions(driver);
                     actions.MoveToElement(subGrid).Perform();
 
-                    // The row with that row-index: the grid does not keep its rows in the page in row order.
-                    var gridRow = subGridRecordRows.FirstOrDefault(r => r.GetAttribute("row-index") == index.ToString());
-                    if (gridRow == null)
+                    // The record rows in the order the subgrid shows them: a row-index also counts the rows of groups.
+                    var subGridRecordRows = EntityManager.GetSubGridDataRows(driver, subgridName);
+                    if (index >= subGridRecordRows.Count)
                         throw new IndexOutOfRangeException($"Subgrid {subgridName} record count: {subGridRecordRows.Count}. Expected: {index + 1}");
 
-
-                    actions.DoubleClick(gridRow).Perform();
+                    actions.DoubleClick(subGridRecordRows[index]).Perform();
                     driver.WaitForTransaction();
                     return true;
                 }

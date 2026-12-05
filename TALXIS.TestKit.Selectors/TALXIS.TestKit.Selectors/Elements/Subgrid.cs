@@ -77,6 +77,13 @@ namespace TALXIS.TestKit.Selectors
         public void HighlightRecord(string subGridName, int index) => _entityManager.HighlightSubGridRecord(subGridName, index);
 
         /// <summary>
+        /// Selects a record of a subgrid by its id.
+        /// </summary>
+        /// <param name="subGridName">The name of the subgrid.</param>
+        /// <param name="recordId">The id of the record.</param>
+        public void SelectRecord(string subGridName, Guid recordId) => _entityManager.SelectSubGridRecord(subGridName, recordId);
+
+        /// <summary>
         /// Gets the first row of a subgrid whose cell of a column shows a value as the grid shows it (the label of a choice,
         /// the name of a lookup), or null when the subgrid shows no such row.
         /// </summary>

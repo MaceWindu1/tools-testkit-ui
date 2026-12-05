@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Web;
@@ -1979,8 +1980,37 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
 
                 // The subgrid is found again on each try: it can render again while its rows load.
                 return driver.WaitUntil(
-                    d => d.FindElement(EntityElementsLocators.SubGridContents(subGridName)).FindElements(row).FirstOrDefault(),
+                    d =>
+                    {
+                        var subGrid = d.FindElement(EntityElementsLocators.SubGridContents(subGridName));
+                        ExpandSubGridGroups(driver, subGrid);
+                        return subGrid.FindElements(row).FirstOrDefault();
+                    },
                     SubGridRowsTimeout);
+            }).Value;
+
+        /// <summary>
+        /// Selects a record of a subgrid by clicking the selection cell of its row.
+        /// </summary>
+        internal bool SelectSubGridRecord(string subGridName, Guid recordId) =>
+            Client.Execute(Client.GetNoRetryOptions($"Select Subgrid Record: {subGridName}"), driver =>
+            {
+                driver.WaitUntilAvailable(EntityElementsLocators.SubGridContents(subGridName), $"Could not find the {subGridName} subgrid.");
+                var selectionCell = EntityElementsLocators.SubGridRowSelectionCell(recordId.ToString("D"));
+
+                var cell = driver.WaitUntil(
+                    d =>
+                    {
+                        var subGrid = d.FindElement(EntityElementsLocators.SubGridContents(subGridName));
+                        ExpandSubGridGroups(driver, subGrid);
+                        return subGrid.FindElements(selectionCell).FirstOrDefault();
+                    },
+                    SubGridRowsTimeout)
+                    ?? throw new NoSuchElementException($"The '{subGridName}' subgrid shows no row of the record {recordId}.");
+
+                cell.Click();
+                driver.WaitForTransaction();
+                return true;
             }).Value;
 
         internal bool HighlightSubGridRecord(string subGridName, int index) =>
@@ -2143,11 +2173,12 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         }
 
         /// <summary>
-        /// Selects the record at an index of a subgrid by clicking its first cell.
+        /// Selects the record at an index of a subgrid (in the order the subgrid shows its records) by clicking the
+        /// selection cell of its row.
         /// </summary>
         internal static bool HighlightSubGridRecord(IWebDriver driver, string subGridName, int index)
         {
-            var rows = driver.FindElement(EntityElementsLocators.SubGridContents(subGridName)).FindElements(EntityElementsLocators.SubGridRows);
+            var rows = GetSubGridDataRows(driver, subGridName);
 
             if (rows.Count == 0)
                 throw new NoSuchElementException($"No records were found for subgrid {subGridName}");
@@ -2155,9 +2186,46 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             if (index + 1 > rows.Count)
                 throw new IndexOutOfRangeException($"Subgrid {subGridName} record count: {rows.Count}. Expected: {index + 1}");
 
-            rows[index].FindElements(EntityElementsLocators.SubGridCells)[0].Click();
+            driver.FindElement(EntityElementsLocators.SubGridContents(subGridName))
+                .FindElement(EntityElementsLocators.SubGridRowSelectionCell(rows[index].GetAttribute("row-id")))
+                .Click();
             driver.WaitForTransaction();
             return true;
+        }
+
+        /// <summary>
+        /// Gets the record rows of a subgrid in the order it shows them, with its groups of rows expanded.
+        /// </summary>
+        internal static IReadOnlyList<IWebElement> GetSubGridDataRows(IWebDriver driver, string subGridName)
+        {
+            var subGrid = driver.FindElement(EntityElementsLocators.SubGridContents(subGridName));
+            ExpandSubGridGroups(driver, subGrid);
+
+            // The grid does not keep its rows in the page in row order.
+            return subGrid.FindElements(EntityElementsLocators.SubGridDataRows)
+                .OrderBy(r => int.Parse(r.GetAttribute("row-index"), CultureInfo.InvariantCulture))
+                .ToList();
+        }
+
+        // The most groups of rows of a subgrid that are expanded, so that a group that does not expand cannot loop.
+        private const int MaxSubGridGroupsToExpand = 50;
+
+        /// <summary>
+        /// Expands the collapsed groups of rows of a subgrid, so that the rows in them are shown: the TALXIS grid shows the
+        /// groups of a grouped view collapsed. Does nothing for a subgrid without groups.
+        /// </summary>
+        private static void ExpandSubGridGroups(IWebDriver driver, IWebElement subGrid)
+        {
+            for (var expanded = 0; expanded < MaxSubGridGroupsToExpand; expanded++)
+            {
+                // Found again after each click: expanding a group renders the rows again and can show nested groups.
+                var toggle = subGrid.FindElements(EntityElementsLocators.SubGridCollapsedGroupToggle).FirstOrDefault();
+                if (toggle == null)
+                    return;
+
+                toggle.Click();
+                driver.WaitForTransaction();
+            }
         }
 
         /// <summary>
