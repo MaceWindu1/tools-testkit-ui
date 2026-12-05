@@ -723,7 +723,8 @@ namespace TALXIS.TestKit.Selectors
 
             //Lookup
             { "Lookup_RelatedEntityLabel", "//li[contains(@aria-label,'[NAME]') and contains(@data-id,'LookupResultsDropdown')]" },
-            { "Lookup_AdvancedLookupButton", "//button[.//label[text()='Advanced lookup']]"},
+            // The lookup's 'Advanced' link (an anchor with the role of a button).
+            { "Lookup_AdvancedLookupButton", "//a[@role='button'][contains(@data-id,'advancedLookupBtnContainer')]"},
             { "Lookup_ViewRows", "//li[contains(@data-id,'viewLineContainer')]"},
             { "Lookup_ResultRows", "//li[contains(@data-id,'LookupResultsDropdown') and contains(@data-id,'resultsContainer')]"},
             { "Lookup_NewButton", "//button[contains(@data-id,'addNewBtnContainer') and contains(@data-id,'LookupResultsDropdown')]" },
@@ -731,11 +732,13 @@ namespace TALXIS.TestKit.Selectors
 
             //Advanced Lookup
             { "AdvancedLookup_Container", ".//div[contains(@data-lp-id, 'MscrmControls.FieldControls.AdvancedLookupControl')]" },
-            { "AdvancedLookup_SearchInput", "//input[@type='text' and @placeholder='Search']" },
+            { "AdvancedLookup_SearchInput", ".//input[@role='searchbox']" },
             { "AdvancedLookup_ViewSelectorCaret", ".//span[contains(@class, 'ms-Dropdown-caretDownWrapper')]" },
             { "AdvancedLookup_ViewDropdownList", ".//div[contains(@class, 'dropdownItemsWrapper')]" },
-            { "AdvancedLookup_ViewDropdownListItem", "//button[.//span[text()='[NAME]']]"},
-            { "AdvancedLookup_ResultRows", "//div[@ref='eLeftContainer']//div[@role='row']" },
+            // A view option shows its name in a div (the selected one after a check mark icon, the default one followed by
+            // a tag such as '(default)').
+            { "AdvancedLookup_ViewDropdownListItem", "//button[@role='option'][.//div[normalize-space(text())='[NAME]' or starts-with(normalize-space(text()), '[NAME] (')]]"},
+            { "AdvancedLookup_ResultRows", ".//div[contains(@class,'ag-center-cols-container')]//div[@role='row']" },
             { "AdvancedLookup_FilterTables",  "//li[@role='listitem']//button" },
             { "AdvancedLookup_FilterTable",  "//li[@role='listitem']//button[.//*[text()='[NAME]']]" },
             { "AdvancedLookup_AddNewTables",  "//ul[@role='menu']//button" },

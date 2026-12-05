@@ -72,8 +72,8 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 ReadOnlyCollection<IWebElement> rows = null;
                 if (driver.TryFindElement(AdvancedLookupElementsLocators.Container, out var advancedLookup))
                 {
-                    // Advanced Lookup
-                    rows = driver.FindElements(AdvancedLookupElementsLocators.ResultRows);
+                    // Advanced Lookup: its own rows, not those of a grid on the page behind it.
+                    rows = advancedLookup.FindElements(AdvancedLookupElementsLocators.ResultRows);
                 }
                 else
                 {
@@ -402,7 +402,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         {
             Client.Execute<object>(Client.GetOptions($"Select Related Lookup Record"), driver =>
             {
-                var locator = By.CssSelector("button[data-id=\"[NAME].fieldControl-LookupResultsDropdown_[NAME]_advancedLookupBtnContainer\"]".Replace("[NAME]", lookupField));
+                var locator = By.CssSelector("[data-id=\"[NAME].fieldControl-LookupResultsDropdown_[NAME]_advancedLookupBtnContainer\"]".Replace("[NAME]", lookupField));
 
                 driver.ClickWhenAvailable(locator);
 
