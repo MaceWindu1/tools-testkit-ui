@@ -7,6 +7,7 @@ using System.Web;
 using AngleSharp.Dom;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Interactions;
+using OpenQA.Selenium.Support.UI;
 using TALXIS.TestKit.Selectors.DTO;
 using TALXIS.TestKit.Selectors.DTO.Locators;
 using TALXIS.TestKit.Selectors.WebClientManagement.Helpers;
@@ -2171,7 +2172,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 Client.GetOptions("Get Flyout Container"),
                 driver =>
                 {
-                    return driver.WaitUntilAvailable(By.XPath(AppElements.Xpath[AppReference.Entity.SubGridOverflowContainer]));
+                    var wait = new WebDriverWait(driver, TimeSpan.FromSeconds(10)) { Message = "No flyout is open." };
+                    wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException));
+                    return wait.Until(GridManager.FindOpenFlyout);
                 });
 
             return result.Value;

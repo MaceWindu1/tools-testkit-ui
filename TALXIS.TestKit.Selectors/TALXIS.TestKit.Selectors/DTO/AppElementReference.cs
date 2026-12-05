@@ -537,7 +537,9 @@ namespace TALXIS.TestKit.Selectors
             { "Entity_SubGridViewPickerFlyout", "//div[contains(@id, 'ViewSelector') and contains(@flyoutroot, 'flyoutRootNode')]" },
             { "Entity_SubGridCommandBar", ".//ul[contains(@data-id, 'CommandBar')]" },
             { "Entity_SubGridCommandLabel", ".//button//span[text()=\"[NAME]\"]" },
-            { "Entity_SubGridOverflowContainer", ".//div[contains(@data-id, 'flyoutRootNode')]" },
+            // A command's flyout opens as a menu in the Fluent portal. Closed menus stay there, hidden: the open flyout is the
+            // last one shown (GridManager.FindOpenFlyout).
+            { "Entity_SubGridOverflowContainer", "//div[@id='__fluentPortalMountNode']//ul[@role='menu']" },
             { "Entity_SubGridCommandOverflowButton", ".//button[contains(@data-id, 'OverflowButton')]" },
             { "Entity_SubGridOverflowButton", ".//button[contains(@aria-label, '[NAME]')]" },
             { "Entity_SubGridHighDensityList", ".//div[contains(@data-lp-id, \"ReadOnlyGrid|[NAME]\") and contains(@class, 'editableGrid')]" },
