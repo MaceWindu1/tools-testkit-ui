@@ -1255,22 +1255,35 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         }
 
         // The date and time a column shows on the form, as yyyy-MM-ddTHH:mm:ss (null when it is empty). A user-local column's
-        // value is UTC, shown in the time zone of the user's settings; a date-only or time-zone-independent column's value is
-        // shown as it is in the browser's time zone (see "Behavior and format of the date and time column").
+        // value is UTC, shown in the time zone of the user's settings: Dataverse converts it with that time zone's rules, so
+        // a date on the other side of a daylight saving change gets its own offset. A date-only or time-zone-independent
+        // column's value is shown as it is in the browser's time zone (see "Behavior and format of the date and time column").
         private const string ShownDateTimeScript = @"
             var name = arguments[0], done = arguments[arguments.length - 1];
             var attribute = Xrm.Page.getAttribute(name);
             if (!attribute) { done('error: the form has no field ' + name); return; }
             var value = attribute.getValue();
             if (!value) { done(null); return; }
+            var fail = function (error) { done('error: ' + error.message); };
             var pad = function (n) { return ('0' + n).slice(-2); };
+            var context = Xrm.Utility.getGlobalContext();
             Xrm.Utility.getEntityMetadata(Xrm.Page.data.entity.getEntityName(), [name]).then(function (metadata) {
-                var userLocal = metadata.Attributes.get(name).Behavior === 1;
-                var d = userLocal ? new Date(value.getTime() + Xrm.Utility.getGlobalContext().userSettings.getTimeZoneOffsetMinutes() * 60000) : value;
-                done(userLocal
-                    ? d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds())
-                    : d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()));
-            }, function (error) { done('error: ' + error.message); });";
+                if (metadata.Attributes.get(name).Behavior !== 1) {
+                    done(value.getFullYear() + '-' + pad(value.getMonth() + 1) + '-' + pad(value.getDate()) + 'T' + pad(value.getHours()) + ':' + pad(value.getMinutes()) + ':' + pad(value.getSeconds()));
+                    return;
+                }
+                Xrm.WebApi.retrieveRecord('usersettings', context.userSettings.userId.replace(/[{}]/g, ''), '?$select=timezonecode')
+                    .then(function (settings) {
+                        return fetch(context.getClientUrl() + '/api/data/v9.2/LocalTimeFromUtcTime(TimeZoneCode=@c,UtcTime=@t)?@c=' + settings.timezonecode + '&@t=' + value.toISOString(),
+                            { headers: { Accept: 'application/json' } });
+                    })
+                    .then(function (response) { return response.json(); })
+                    .then(function (result) {
+                        if (!result.LocalTime) { throw new Error(result.error ? result.error.message : 'no local time for ' + value.toISOString()); }
+                        done(result.LocalTime.substring(0, 19));
+                    })
+                    .catch(fail);
+            }, fail);";
 
         private const string ScriptErrorPrefix = "error: ";
 
