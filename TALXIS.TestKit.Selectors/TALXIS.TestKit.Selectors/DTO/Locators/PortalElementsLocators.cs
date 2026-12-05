@@ -98,6 +98,18 @@ namespace TALXIS.TestKit.Selectors.DTO.Locators
         internal static By MenuCommand => By.CssSelector(PortalElements.Css[PortalReference.Grid.MenuCommand]);
         internal static By CommandIcon => By.CssSelector(PortalElements.Css[PortalReference.Grid.CommandIcon]);
         internal static By CommandsLoading => By.CssSelector(PortalElements.Css[PortalReference.Grid.CommandsLoading]);
+        internal static By CellSwitch => By.CssSelector(PortalElements.Css[PortalReference.Grid.CellSwitch]);
+        internal static By CellEditor => By.CssSelector(PortalElements.Css[PortalReference.Grid.CellEditor]);
+        internal static By CellLoading => By.CssSelector(PortalElements.Css[PortalReference.Grid.CellLoading]);
+
+        // Selectors for the script that finds a cell of a dataset grid; [ID] and [COLUMN] are filled in by the script.
+        internal static string GridRootSelector => PortalElements.Css[PortalReference.Grid.GridRoot];
+        internal static string HeadersSelector => PortalElements.Css[PortalReference.Grid.Headers];
+        internal static string HeaderTitleSelector => PortalElements.Css[PortalReference.Grid.HeaderTitle];
+        internal static string RowCellsSelector => PortalElements.Css[PortalReference.Grid.RowCells];
+        internal static string RowsWithRowIdSelector => PortalElements.Css[PortalReference.Grid.RowsWithRowId];
+        internal static string CellsOfColumnSelector => PortalElements.Css[PortalReference.Grid.CellsOfColumn];
+        internal static string HorizontalScrollViewportsSelector => PortalElements.Css[PortalReference.Grid.HorizontalScrollViewports];
     }
 
     internal static class PortalLoginElementsLocators

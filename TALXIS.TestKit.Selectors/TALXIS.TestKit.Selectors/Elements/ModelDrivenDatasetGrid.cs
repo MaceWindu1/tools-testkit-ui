@@ -16,5 +16,17 @@ namespace TALXIS.TestKit.Selectors
 
         /// <inheritdoc/>
         public bool IsRowButtonShown(Guid recordId, string button, bool shown) => throw ModelDrivenApp.NotSupported("The virtual dataset grid");
+
+        /// <inheritdoc/>
+        public void SetSwitch(string row, string column, bool on) => throw ModelDrivenApp.NotSupported("The virtual dataset grid");
+
+        /// <inheritdoc/>
+        public bool IsSwitchOn(string row, string column, bool on) => throw ModelDrivenApp.NotSupported("The virtual dataset grid");
+
+        /// <inheritdoc/>
+        public void EnterCellValue(string row, string column, string value) => throw ModelDrivenApp.NotSupported("The virtual dataset grid");
+
+        /// <inheritdoc/>
+        public bool HasCellValue(string row, string column, string value, out string actual) => throw ModelDrivenApp.NotSupported("The virtual dataset grid");
     }
 }

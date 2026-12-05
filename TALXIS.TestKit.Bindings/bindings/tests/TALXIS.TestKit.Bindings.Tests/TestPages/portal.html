@@ -249,6 +249,112 @@
       '</div></div></div></div></div></div>');
   }
 
+  // A field-bound dataset grid (VirtualDataset: the base-controls grid on ag-grid) with editable cells. Each record has a
+  // row in the pinned-left part (selection checkbox) and one in the center part (data cells), sharing row-id. A header
+  // shows its column's display name as the title of its button; a required column adds '*' to its text. A row hint is an
+  // icon (Lightbulb) in the name cell. An aggregated column's title adds the aggregation. A yes/no column is a Fluent
+  // Toggle that changes about 100 ms after a click; a number cell opens a TextField on double-click and saves it on Enter,
+  // then shows it formatted. The cells of the 'Note' column are rendered only once the grid is scrolled horizontally to it
+  // (ag-grid's column virtualisation).
+  function datasetGridHtml(idPrefix, rows) {
+    var header = function (colId, left, inner) { return '<div class="ag-header-cell" role="columnheader" col-id="' + colId + '" style="position:absolute;left:' + left + 'px">' + inner + '</div>'; };
+    var pinned = rows.map(function (r, i) {
+      return '<div class="ag-row" role="row" row-index="' + i + '" row-id="' + idPrefix + r.id + '"><div class="ag-cell" role="gridcell" col-id="__checkbox__virtual"><div class="ms-Checkbox"><input type="checkbox"></div></div></div>';
+    }).join('');
+    var center = rows.map(function (r, i) {
+      var hint = r.hint ? '<div class="ms-CommandBar"><button class="ms-Button ms-Button--commandBar" title=""><i data-icon-name="Lightbulb" class="ms-Icon">&#xEA80;</i></button></div>' : '';
+      var toggle = '<div class="ms-Toggle' + (r.inStock ? ' is-checked' : '') + (r.readOnly ? ' is-disabled' : ' is-enabled') + '"><button class="ms-Toggle-background" role="switch" aria-checked="' + r.inStock + '" aria-disabled="' + !!r.readOnly + '"' + (r.readOnly ? ' disabled' : '') + '><span class="ms-Toggle-thumb"></span></button><label class="ms-Label ms-Toggle-stateText">' + (r.inStock ? 'Yes' : 'No') + '</label></div>';
+      return '<div class="ag-row" role="row" row-index="' + i + '" row-id="' + idPrefix + r.id + '" data-note="' + r.note + '">' +
+        '<div class="ag-cell" role="gridcell" col-id="sample_name"><div class="talxis__baseControl__GridCellRenderer" title="' + r.name + '"><span class="ms-Text">' + r.name + '</span></div>' + hint + '</div>' +
+        '<div class="ag-cell" role="gridcell" col-id="sample_instock">' + toggle + '</div>' +
+        '<div class="ag-cell" role="gridcell" col-id="sample_price" data-editable="true"><div class="talxis__baseControl__GridCellRenderer"><span class="ms-Text">' + r.price + '</span></div></div>' +
+        '</div>';
+    }).join('');
+    return '<div class="ag-theme-balham"><div class="ag-root-wrapper" role="presentation"><div class="ag-root-wrapper-body"><div class="ag-root ag-unselectable" role="treegrid">' +
+      '<div class="ag-header" style="position:relative;height:30px">' +
+      header('__checkbox__virtual', 0, '') +
+      header('sample_name', 40, '<button class="ms-Button ms-Button--commandBar" title="Product"><span class="ms-Text">Product</span></button>') +
+      header('sample_instock', 240, '<button class="ms-Button ms-Button--commandBar" title="In stock"><span class="ms-Text">In stock</span><span class="ms-Text">*</span></button>') +
+      header('sample_price', 440, '<button class="ms-Button ms-Button--commandBar" title="Unit price (Sum)"><span class="ms-Text">Unit price</span></button>') +
+      header('sample_note', 1400, '<button class="ms-Button ms-Button--commandBar" title="Note"><span class="ms-Text">Note</span></button>') +
+      '</div><div class="ag-body"><div class="ag-body-viewport">' +
+      '<div class="ag-pinned-left-cols-container">' + pinned + '</div>' +
+      '<div class="ag-center-cols-viewport"><div class="ag-center-cols-container">' + center + '</div></div>' +
+      '</div><div class="ag-body-horizontal-scroll"><div class="ag-body-horizontal-scroll-viewport" style="overflow-x:auto;width:400px"><div style="width:2000px;height:1px"></div></div></div></div>' +
+      '</div></div></div></div>';
+  }
+
+  var datasetGridRows = [
+    { id: '0001-0000-0000-000000000001', name: 'Apple', inStock: false, price: '1&#xA0;200', note: 'Delivered weekly' },
+    { id: '0001-0000-0000-000000000002', name: 'Apple juice', inStock: true, price: '800', note: 'Delivered monthly' },
+    { id: '0001-0000-0000-000000000003', name: 'Pear', hint: true, inStock: false, readOnly: true, price: '---', note: 'Ordered on request' }
+  ];
+
+  // The same grid on the page (behind a dialog), with other prices, shows which grid is acted on. Shown on demand, so that
+  // the tests of other grids do not search it.
+  function showPageGrid() {
+    document.body.insertAdjacentHTML('beforeend', '<section id="page-dataset-grid">' + datasetGridHtml('aaaaaaaa-', datasetGridRows.map(function (r, i) { return Object.assign({}, r, { price: '90' + (i + 1) }); })) + '</section>');
+  }
+
+  // A form dialog holding a dataset grid, as a wizard's table; with 'two-grids' a second grid has the same columns and other
+  // rows, with 'same-row-in-two-grids' the same rows, and with 'duplicate-row' the grid shows a row name twice.
+  function showGridDialog(variant) {
+    var cherry = [{ id: '0001-0000-0000-000000000009', name: 'Cherry', inStock: false, price: '450', note: 'Delivered daily' }];
+    var duplicate = [{ id: '0001-0000-0000-000000000004', name: 'Apple', inStock: false, price: '5', note: 'Delivered daily' }];
+    var grids = variant === 'duplicate-row' ? datasetGridHtml('bbbbbbbb-', datasetGridRows.concat(duplicate)) : datasetGridHtml('bbbbbbbb-', datasetGridRows);
+    if (variant === 'two-grids') { grids += datasetGridHtml('cccccccc-', cherry); }
+    if (variant === 'same-row-in-two-grids') { grids += datasetGridHtml('cccccccc-', datasetGridRows); }
+    document.body.insertAdjacentHTML('beforeend',
+      '<div class="ms-Layer"><div role="alertdialog" class="ms-Dialog TALXIS__dialog--form"><div class="ms-Dialog-main">' +
+      '<div class="ms-Dialog-header"><div class="ms-Dialog-title">Annual report</div></div>' +
+      '<div class="ms-Dialog-content"><section class="TALXIS__form">' + grids + '</section></div>' +
+      '</div></div></div>');
+  }
+
+  document.addEventListener('click', function (event) {
+    var toggle = event.target.closest('.ag-cell button[role="switch"]');
+    if (!toggle || toggle.disabled) { return; }
+    clicks.push('switch');
+    setTimeout(function () {
+      var on = toggle.getAttribute('aria-checked') !== 'true';
+      toggle.setAttribute('aria-checked', String(on));
+      toggle.closest('.ms-Toggle').classList.toggle('is-checked', on);
+      toggle.closest('.ms-Toggle').querySelector('.ms-Toggle-stateText').textContent = on ? 'Yes' : 'No';
+    }, 100);
+  });
+
+  document.addEventListener('dblclick', function (event) {
+    var cell = event.target.closest('.ag-cell[data-editable]');
+    if (!cell || cell.classList.contains('ag-cell-inline-editing')) { return; }
+    var shown = cell.textContent.trim();
+    cell.classList.add('ag-cell-inline-editing');
+    setTimeout(function () {
+      cell.innerHTML = '<div class="ms-TextField"><div class="ms-TextField-wrapper"><div class="ms-TextField-fieldGroup"><input class="ms-TextField-field" type="text" inputmode="numeric" placeholder="---"></div></div></div>';
+      var input = cell.querySelector('input');
+      input.value = shown === '---' ? '' : shown;
+      input.focus();
+    }, 0);
+  });
+
+  document.addEventListener('keydown', function (event) {
+    var input = event.target.closest('.ag-cell input.ms-TextField-field');
+    if (!input || event.key !== 'Enter') { return; }
+    var cell = input.closest('.ag-cell');
+    var digits = input.value.replace(/\D/g, '');
+    var formatted = digits ? Number(digits).toLocaleString('en-US').replace(/,/g, ' ') : '---';
+    cell.classList.remove('ag-cell-inline-editing');
+    cell.innerHTML = '<div class="talxis__baseControl__GridCellRenderer"><span class="ms-Text">' + formatted + '</span></div>';
+  });
+
+  document.addEventListener('scroll', function (event) {
+    if (!event.target.classList || !event.target.classList.contains('ag-body-horizontal-scroll-viewport') || event.target.scrollLeft < 1000) { return; }
+    event.target.closest('.ag-root').querySelectorAll('.ag-center-cols-container .ag-row').forEach(function (row) {
+      if (!row.querySelector('[col-id="sample_note"]')) {
+        row.insertAdjacentHTML('beforeend', '<div class="ag-cell" role="gridcell" col-id="sample_note"><div class="talxis__baseControl__GridCellRenderer"><span class="ms-Text">' + row.getAttribute('data-note') + '</span></div></div>');
+      }
+    });
+  }, true);
+
   // A confirmation dialog (ConfirmationDialog: primary = confirm, default = cancel).
   function showConfirmationDialog() {
     document.body.insertAdjacentHTML('beforeend',

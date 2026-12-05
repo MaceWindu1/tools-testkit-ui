@@ -179,6 +179,15 @@ B2C does not return to the portal, e.g. after its own error), with what the port
   the page hides), the header, which then shows the commands.
 - Row buttons of a dataset grid (notification expressions) by their title, aria-label or text, or, for an icon-only
   button that shows its label only in a tooltip, by its Fluent icon name (`'ClipboardList'`).
+- Cells of a dataset grid (e.g. a wizard's tables) by the row's name, as a cell of the row shows it, and the column's
+  header (its title, or its text without the required marker `*`), in the grid that has both, in the topmost dialog
+  when one is shown; a name or header that more than one row or grid has fails the step. Columns out of view are
+  scrolled to; rows far out of view are not (the grid renders the rows in view and a few more). A yes/no switch is
+  turned on or off with a click (one that is already in the state is left alone); a value is entered with a
+  double-click, typing and Enter (columns with one-click editing are not supported). A cell shows a number formatted,
+  so the entering step accepts the same number with thousands separators, decimals or a currency (`'1 500,00 Kč'` for
+  `'1500'`; a separator followed by exactly three digits groups thousands), and the value check compares the displayed
+  text (e.g. `'1 500'`).
 - The portal is ready once it has loaded its navigation bar and the page (`TALXIS.Portal.Context`), or when a dialog
   shown while it loads waits for input; a portal error dialog fails the step at once.
 - Checks that something is not shown wait until it is gone and stays gone for a few seconds, since scripts hide
@@ -187,7 +196,8 @@ B2C does not return to the portal, e.g. after its own error), with what the port
   previous step opened.
 - A failed scenario saves a screenshot, the page's HTML and the browser's console (Chrome) in the `screenshots`
   folder next to the tests.
-- Values of tab labels, dialog titles and field values can reference parameters (`{{Parameter:Name}}`, see below).
+- Values of tab labels, dialog titles, field values and grid cell values can reference parameters
+  (`{{Parameter:Name}}`, see below); row names and column headers are used as written.
 - A test record cannot be opened by its id: the portal shows a record in the form of the page that lists it, so
   `I have opened '<alias>'` fails with a `NotSupportedException`. Open the page and select the record in its subgrid.
 - What the signed-in user may read: `I should be able to read '<alias>'` and `I should not be able to read '<alias>'`
@@ -399,6 +409,10 @@ The kinds of app each step acts on, worked out from the step bindings (a test ke
 | `When I click the '(.*)' button on '(.*)' in the virtual dataset grid` | – | ✓ |
 | `Then I should be able to see the '(.*)' button on '(.*)' in the virtual dataset grid` | – | ✓ |
 | `Then I should not be able to see the '(.*)' button on '(.*)' in the virtual dataset grid` | – | ✓ |
+| `When I turn (on\|off) the '(.*)' switch of the '(.*)' row in the virtual dataset grid` | – | ✓ |
+| `Then the '(.*)' switch of the '(.*)' row in the virtual dataset grid should be (on\|off)` | – | ✓ |
+| `When I enter '(.*)' into the '(.*)' cell of the '(.*)' row in the virtual dataset grid` | – | ✓ |
+| `Then I should be able to see a value of '(.*)' in the '(.*)' cell of the '(.*)' row in the virtual dataset grid` | – | ✓ |
 
 <!-- END STEPS BY APP -->
 
