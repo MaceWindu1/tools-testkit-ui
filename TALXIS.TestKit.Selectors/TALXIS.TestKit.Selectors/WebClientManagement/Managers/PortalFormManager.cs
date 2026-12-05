@@ -273,7 +273,12 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             }
 
             var input = cell.FindElement(PortalFormElementsLocators.TextInput);
-            input.Clear();
+
+            // The inputs are React-controlled: Clear() empties the element without an input event, so the old value
+            // comes back with the first typed key and the text is appended to it. Selecting all and deleting with the
+            // keyboard empties the field the way a user does.
+            input.SendKeys(Keys.Control + "a");
+            input.SendKeys(Keys.Delete);
             input.SendKeys(value);
 
             // Text fields save their value on blur.

@@ -88,6 +88,23 @@ namespace TALXIS.TestKit.Bindings.Tests
         }
 
         [TestMethod]
+        public void ReplacesTheValueOfAFilledTextFieldWhoseValueTheScriptControls()
+        {
+            // Like a React-controlled input: the page keeps the value in its state, takes it from input events only, and
+            // puts it back into the input on the next key press. Clearing the element without an input event therefore
+            // brings the old value back, and the typed text is appended to it.
+            PortalTestPage.Run(
+                "document.body.insertAdjacentHTML('beforeend', '<div class=\"TALXIS__form__cell\"><label class=\"TALXIS__form__cell__label\" title=\"Newsletter\">Newsletter</label><div data-id=\"talxis_newsletter.fieldControl_container\"><input class=\"ms-TextField-field\" value=\"Old newsletter\"></div></div>');"
+                + " var input = document.querySelector('[data-id=\"talxis_newsletter.fieldControl_container\"] input'); var state = input.value;"
+                + " input.addEventListener('input', function () { state = input.value; });"
+                + " input.addEventListener('keydown', function () { if (input.value !== state) { input.value = state; } });");
+
+            new PortalApp(PortalTestPage.Client()).Entity.SetValue("Newsletter", "New newsletter");
+
+            Assert.AreEqual("New newsletter", ((IJavaScriptExecutor)this.driver).ExecuteScript("return document.querySelector('[data-id=\"talxis_newsletter.fieldControl_container\"] input').value;"));
+        }
+
+        [TestMethod]
         public void ReadsTheFieldsOfANestedForm()
         {
             Assert.AreEqual("Open request", PortalFormManager.GetValue(PortalFormManager.TryFindField(this.driver, "Subject")));
