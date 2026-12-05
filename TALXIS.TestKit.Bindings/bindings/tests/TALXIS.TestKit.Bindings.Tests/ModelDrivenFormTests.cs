@@ -174,6 +174,21 @@ namespace TALXIS.TestKit.Bindings.Tests
         }
 
         [TestMethod]
+        public void TellsThatNoAlertIsShown()
+        {
+            Assert.IsFalse(this.app.Dialogs.IsAlertShown());
+        }
+
+        [TestMethod]
+        public void WaitsForAnAlertThatOpensAfterTheCommand()
+        {
+            ((IJavaScriptExecutor)this.driver).ExecuteScript(
+                "setTimeout(() => { const alert = document.createElement('div'); alert.dataset.id = 'alertdialog'; document.body.append(alert); }, 500);");
+
+            Assert.IsTrue(this.app.Dialogs.IsAlertShown());
+        }
+
+        [TestMethod]
         public void OpensARecordAndWaitsForItsFormToShowIt()
         {
             var recordId = Guid.NewGuid();

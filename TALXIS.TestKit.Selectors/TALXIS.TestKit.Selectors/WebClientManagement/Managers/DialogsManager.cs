@@ -9,6 +9,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
 {
     public class DialogsManager
     {
+        // Dialogs open asynchronously; after this wait a missing alert is the answer, not a failure to retry.
+        private static readonly TimeSpan AlertDialogTimeout = TimeSpan.FromSeconds(10);
+
         public WebClient Client { get; }
 
         public DialogsManager(WebClient client)
@@ -290,9 +293,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
 
         internal BrowserCommandResult<IWebElement> GetAlertDialog()
         {
-            return Client.Execute<IWebElement>(Client.GetOptions("Get Alert Dialog"), driver =>
+            return Client.Execute<IWebElement>(Client.GetNoRetryOptions("Get Alert Dialog"), driver =>
             {
-                return driver.FindElement(By.XPath("//div[@data-id='alertdialog']"));
+                return driver.WaitUntilAvailable(By.XPath("//div[@data-id='alertdialog']"), AlertDialogTimeout);
             });
         }
 
