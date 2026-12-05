@@ -1267,23 +1267,24 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             var fail = function (error) { done('error: ' + error.message); };
             var pad = function (n) { return ('0' + n).slice(-2); };
             var context = Xrm.Utility.getGlobalContext();
-            Xrm.Utility.getEntityMetadata(Xrm.Page.data.entity.getEntityName(), [name]).then(function (metadata) {
-                if (metadata.Attributes.get(name).Behavior !== 1) {
-                    done(value.getFullYear() + '-' + pad(value.getMonth() + 1) + '-' + pad(value.getDate()) + 'T' + pad(value.getHours()) + ':' + pad(value.getMinutes()) + ':' + pad(value.getSeconds()));
-                    return;
-                }
-                Xrm.WebApi.retrieveRecord('usersettings', context.userSettings.userId.replace(/[{}]/g, ''), '?$select=timezonecode')
-                    .then(function (settings) {
-                        return fetch(context.getClientUrl() + '/api/data/v9.2/LocalTimeFromUtcTime(TimeZoneCode=@c,UtcTime=@t)?@c=' + settings.timezonecode + '&@t=' + value.toISOString(),
-                            { headers: { Accept: 'application/json' } });
-                    })
-                    .then(function (response) { return response.json(); })
-                    .then(function (result) {
-                        if (!result.LocalTime) { throw new Error(result.error ? result.error.message : 'no local time for ' + value.toISOString()); }
-                        done(result.LocalTime.substring(0, 19));
-                    })
-                    .catch(fail);
-            }, fail);";
+            Promise.resolve(Xrm.Utility.getEntityMetadata(Xrm.Page.data.entity.getEntityName(), [name]))
+                .then(function (metadata) {
+                    if (metadata.Attributes.get(name).Behavior !== 1) {
+                        done(value.getFullYear() + '-' + pad(value.getMonth() + 1) + '-' + pad(value.getDate()) + 'T' + pad(value.getHours()) + ':' + pad(value.getMinutes()) + ':' + pad(value.getSeconds()));
+                        return;
+                    }
+                    return Xrm.WebApi.retrieveRecord('usersettings', context.userSettings.userId.replace(/[{}]/g, ''), '?$select=timezonecode')
+                        .then(function (settings) {
+                            return fetch(context.getClientUrl() + '/api/data/v9.2/LocalTimeFromUtcTime(TimeZoneCode=@c,UtcTime=@t)?@c=' + settings.timezonecode + '&@t=' + value.toISOString(),
+                                { headers: { Accept: 'application/json' } });
+                        })
+                        .then(function (response) { return response.json(); })
+                        .then(function (result) {
+                            if (!result.LocalTime) { throw new Error(result.error ? result.error.message : 'no local time for ' + value.toISOString()); }
+                            done(result.LocalTime.substring(0, 19));
+                        });
+                })
+                .catch(fail);";
 
         private const string ScriptErrorPrefix = "error: ";
 
