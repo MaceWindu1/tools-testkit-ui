@@ -744,7 +744,16 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
 
                     if (!driver.HasElement(By.XPath(AppElements.Xpath[AppReference.Grid.Row].Replace("[INDEX]", (index).ToString()))))
                     {
+                        // Retried while the grid loads its rows.
+                        var rows = gridType == Grid.GridType.LegacyReadOnlyGrid ? GridElementsLocators.LegacyReadOnlyRows : GridElementsLocators.Rows;
+                        if (!driver.HasElement(rows))
+                            throw new NoSuchElementException($"The grid shows no rows, so it has no row {index}.");
+
+                        // Paging down past the last row shows no new row: the grid has no row with that index.
+                        var previousLastRow = lastRowInCurrentView;
                         lastRowInCurrentView = ClickGridAndPageDown(driver, grid, lastRowInCurrentView, gridType);
+                        if (lastRowInCurrentView == previousLastRow)
+                            lastRow = true;
                     }
                     else
                     {
