@@ -76,6 +76,7 @@ namespace TALXIS.TestKit.Selectors.DTO.Locators
         internal static By SubGridControl => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridControl]);
         internal static By SubGridCells => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridCells]);
         internal static By SubGridRows => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridRows]);
+        internal static By SubGridRowWithValue(string column, string value) => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridRowWithValue].Replace("[COLUMN]", column).Replace("[VALUE]", value.ToXPathLiteral()));
         internal static By SubGridRowsHighDensity => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridRowsHighDensity]);
         internal static By SubGridDataRowsEditable => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridDataRowsEditable]);
         internal static By SubGridHeaders => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridHeaders]);

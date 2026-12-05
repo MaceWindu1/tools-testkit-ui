@@ -77,6 +77,15 @@ namespace TALXIS.TestKit.Selectors
         public void HighlightRecord(string subGridName, int index) => _entityManager.HighlightSubGridRecord(subGridName, index);
 
         /// <summary>
+        /// Gets the first row of a subgrid whose cell of a column shows a value as the grid shows it (the label of a choice,
+        /// the name of a lookup), or null when the subgrid shows no such row.
+        /// </summary>
+        /// <param name="subGridName">The name of the subgrid.</param>
+        /// <param name="column">The logical name of the column.</param>
+        /// <param name="value">The value the cell shows.</param>
+        public IWebElement FindRowWithValue(string subGridName, string column, string value) => _entityManager.FindSubGridRowWithValue(subGridName, column, value);
+
+        /// <summary>
         /// Counts all records of a subgrid, also when it has none.
         /// </summary>
         public long GetTotalRecordCount(string subGridName) => _entityManager.GetSubGridTotalRecordCount(subGridName);
