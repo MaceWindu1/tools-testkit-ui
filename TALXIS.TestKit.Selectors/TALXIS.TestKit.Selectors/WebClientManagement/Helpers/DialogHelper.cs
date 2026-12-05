@@ -16,9 +16,8 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
         {
             return client.Execute(client.GetOptions($"Assign to User or Team Dialog"), driver =>
             {
-                var inlineDialog = SwitchToDialog(client);
-                if (!inlineDialog)
-                    return false;
+                if (!SwitchToDialog(client))
+                    throw new InvalidOperationException("No assign dialog is displayed.");
 
                 if (to == Dialogs.AssignTo.Me)
                 {
