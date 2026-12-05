@@ -328,6 +328,7 @@ namespace TALXIS.TestKit.Selectors
         {
             public static string RelatedEntityLabel = "Lookup_RelatedEntityLabel";
             public static string AdvancedLookupButton = "Lookup_AdvancedLookupButton";
+            public static string ScopeToggleButton = "Lookup_ScopeToggleButton";
             public static string ViewRows = "Lookup_ViewRows";
             public static string LookupResultRows = "Lookup_ResultRows";
             public static string NewButton = "Lookup_NewButton";
@@ -725,6 +726,8 @@ namespace TALXIS.TestKit.Selectors
             { "Lookup_RelatedEntityLabel", "//li[contains(@aria-label,'[NAME]') and contains(@data-id,'LookupResultsDropdown')]" },
             // The lookup's 'Advanced' link (an anchor with the role of a button).
             { "Lookup_AdvancedLookupButton", "//a[@role='button'][contains(@data-id,'advancedLookupBtnContainer')]"},
+            // The Lookup Records dialog's switch between recent records and all records.
+            { "Lookup_ScopeToggleButton", "//*[@role='button'][contains(@data-id,'scopeToggleButton')]"},
             { "Lookup_ViewRows", "//li[contains(@data-id,'viewLineContainer')]"},
             { "Lookup_ResultRows", "//li[contains(@data-id,'LookupResultsDropdown') and contains(@data-id,'resultsContainer')]"},
             { "Lookup_NewButton", "//button[contains(@data-id,'addNewBtnContainer') and contains(@data-id,'LookupResultsDropdown')]" },

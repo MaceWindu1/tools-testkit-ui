@@ -72,8 +72,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 ReadOnlyCollection<IWebElement> rows = null;
                 if (driver.TryFindElement(AdvancedLookupElementsLocators.Container, out var advancedLookup))
                 {
-                    // Advanced Lookup: its own rows, not those of a grid on the page behind it.
-                    rows = advancedLookup.FindElements(AdvancedLookupElementsLocators.ResultRows);
+                    // Advanced Lookup: its own rows, not those of a grid on the page behind it. They load after the
+                    // lookup opens or its view changes.
+                    rows = WaitForAdvancedLookupRows(driver, advancedLookup);
                 }
                 else
                 {
@@ -202,10 +203,38 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             });
         }
 
+        // How long the advanced lookup may take to show its rows.
+        private static readonly TimeSpan AdvancedLookupRowsTimeout = TimeSpan.FromSeconds(10);
+
+        // The advanced lookup's rows once it shows some, or none after the timeout.
+        private static ReadOnlyCollection<IWebElement> WaitForAdvancedLookupRows(IWebDriver driver, IWebElement advancedLookup)
+        {
+            try
+            {
+                return new WebDriverWait(driver, AdvancedLookupRowsTimeout).Until(_ =>
+                {
+                    var rows = advancedLookup.FindElements(AdvancedLookupElementsLocators.ResultRows);
+                    return rows.Count > 0 ? rows : null;
+                });
+            }
+            catch (WebDriverTimeoutException)
+            {
+                return advancedLookup.FindElements(AdvancedLookupElementsLocators.ResultRows);
+            }
+        }
+
         internal BrowserCommandResult<bool> SelectLookupAdvancedLookupButton()
         {
             return this.Client.Execute(Client.GetOptions("Click Advanced Lookup Button"), driver =>
             {
+                // The Lookup Records dialog shows its Advanced link only with all records in scope.
+                var advancedLookupButtonShown = driver.FindElements(LookupElementsLocators.AdvancedLookupButton).Any(button => button.Displayed);
+                if (!advancedLookupButtonShown && driver.TryFindElement(LookupElementsLocators.ScopeToggleButton, out var scopeToggle) && scopeToggle.Displayed)
+                {
+                    scopeToggle.Click();
+                    driver.WaitForTransaction();
+                }
+
                 driver.ClickWhenAvailable(
                     By.XPath(AppElements.Xpath[AppReference.Lookup.AdvancedLookupButton]),
                     10.Seconds(),
@@ -318,12 +347,12 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                         "Expected Advanced Lookup dialog but it was not found.");
                 }
 
-                advancedLookup
-                    .FindElement(AdvancedLookupElementsLocators.ViewSelectorCaret)
-                    .Click();
+                advancedLookup.ClickWhenAvailable(AdvancedLookupElementsLocators.ViewSelectorCaret, 10.Seconds(),
+                    "The view picker of the advanced lookup was not found.");
 
                 driver
-                    .WaitUntilAvailable(AdvancedLookupElementsLocators.ViewDropdownList)
+                    .WaitUntilAvailable(AdvancedLookupElementsLocators.ViewDropdownList, 10.Seconds(),
+                        "The list of the advanced lookup's views did not open.")
                     .ClickWhenAvailable(
                      By.XPath(AppElements.Xpath[AppReference.AdvancedLookup.ViewDropdownListItem].Replace("[NAME]", viewName)),
                      2.Seconds(),
