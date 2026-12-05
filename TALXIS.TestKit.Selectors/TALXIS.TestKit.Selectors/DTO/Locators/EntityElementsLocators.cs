@@ -75,8 +75,10 @@ namespace TALXIS.TestKit.Selectors.DTO.Locators
         internal static By EditableSubGridCells => By.XPath(AppElements.Xpath[AppReference.Entity.EditableSubGridCells]);
         internal static By SubGridControl => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridControl]);
         internal static By SubGridCells => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridCells]);
-        internal static By SubGridRows => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridRows]);
         internal static By SubGridRowWithValue(string column, string value) => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridRowWithValue].Replace("[COLUMN]", column).Replace("[VALUE]", value.ToXPathLiteral()));
+        internal static By SubGridDataRows => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridDataRows]);
+        internal static By SubGridRowSelectionCell(string rowId) => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridRowSelectionCell].Replace("[ID]", rowId));
+        internal static By SubGridCollapsedGroupToggle => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridCollapsedGroupToggle]);
         internal static By SubGridRowsHighDensity => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridRowsHighDensity]);
         internal static By SubGridDataRowsEditable => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridDataRowsEditable]);
         internal static By SubGridHeaders => By.XPath(AppElements.Xpath[AppReference.Entity.SubGridHeaders]);
