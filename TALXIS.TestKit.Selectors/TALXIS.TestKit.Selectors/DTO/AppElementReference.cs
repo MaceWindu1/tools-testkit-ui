@@ -149,6 +149,7 @@ namespace TALXIS.TestKit.Selectors
             public static string SubGridControl = "Entity_SubGridControl";
             public static string SubGridCells = "Entity_SubGridCells";
             public static string SubGridRows = "Entity_SubGridRows";
+            public static string SubGridRowWithValue = "Entity_SubGridRowWithValue";
             public static string SubGridRowsHighDensity = "Entity_SubGridRowsHighDensity";
             public static string SubGridDataRowsEditable = "Entity_SubGridDataRowsEditable";
             public static string SubGridHeaders = "Entity_SubGridHeaders";
@@ -548,6 +549,9 @@ namespace TALXIS.TestKit.Selectors
             { "Entity_SubGridControl", "//div[contains(@data-lp-id, 'MscrmControls.Grid.PCFGridControl')]" },
             { "Entity_SubGridCells",".//div[@role='gridcell']"},
             { "Entity_SubGridRows",".//div[@role='row' and ./div[@role='gridcell']]"},
+            // A subgrid row whose cell of a column (col-id is the column's logical name) shows a value as the grid shows it.
+            // The cell holds its text twice (shown and for its tooltip), so a text of the cell is compared, not all of it.
+            { "Entity_SubGridRowWithValue",".//div[@role='row'][./div[@role='gridcell'][@col-id='[COLUMN]'][.//text()[normalize-space(.)=[VALUE]]]]"},
             { "Entity_SubGridRowsHighDensity",".//div[contains(@class,'wj-row') and contains(@role, 'row') and contains(@aria-label, 'Data')]"},
             { "Entity_SubGridDataRowsEditable",".//div[contains(@class,'wj-row') and contains(@role, 'row') and contains(@aria-label, 'Data')]"},
             { "Entity_SubGridHeaders",".//div[contains(@class,'grid-header-text')]"},

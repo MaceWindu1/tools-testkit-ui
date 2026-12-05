@@ -43,11 +43,11 @@ namespace TALXIS.TestKit.Selectors
         /// <inheritdoc/>
         public void SelectRecord(string subGrid, string column, string value)
         {
-            var items = _xrmApp.Entity.SubGrid.GetSubGridItems(subGrid);
-            var item = items.FirstOrDefault(i => i.GetAttribute<string>(column) == value)
+            // The row's first cell is its selection cell.
+            var row = _xrmApp.Entity.SubGrid.FindRowWithValue(subGrid, column, value)
                 ?? throw new NoSuchElementException($"Could not find record with field '{column}' with value '{value}' in the '{subGrid}' subgrid.");
 
-            _xrmApp.Entity.SubGrid.HighlightRecord(subGrid, items.IndexOf(item));
+            row.FindElements(By.XPath("./div[@role='gridcell']")).First().Click();
         }
 
         /// <inheritdoc/>
@@ -56,7 +56,7 @@ namespace TALXIS.TestKit.Selectors
 
         /// <inheritdoc/>
         public bool ContainsRecord(string subGrid, string column, string value) =>
-            _xrmApp.Entity.SubGrid.GetSubGridItems(subGrid).Any(item => item.GetAttribute<string>(column) == value);
+            _xrmApp.Entity.SubGrid.FindRowWithValue(subGrid, column, value) != null;
 
         /// <inheritdoc/>
         public long CountRecords(string subGrid) => _xrmApp.Entity.SubGrid.GetTotalRecordCount(subGrid);
