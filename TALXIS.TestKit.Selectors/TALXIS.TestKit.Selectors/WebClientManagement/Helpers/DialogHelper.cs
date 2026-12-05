@@ -38,8 +38,10 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
 
                     //Pick the User from the list
                     var container = driver.WaitUntilVisible(DialogsElementsLocators.AssignDialogUserTeamLookupResults);
+                    // A result's text starts with the initials of its avatar ("D\n# DynamicsInstaller\n..."); its label
+                    // starts with the name ("# DynamicsInstaller, <business unit>").
                     container.WaitUntil(
-                        c => c.FindElements(By.TagName("li")).FirstOrDefault(r => r.Text.StartsWith(userOrTeamName, StringComparison.OrdinalIgnoreCase)),
+                        c => c.FindElements(By.TagName("li")).FirstOrDefault(r => r.GetAttribute("aria-label")?.StartsWith(userOrTeamName, StringComparison.OrdinalIgnoreCase) == true),
                         successCallback: e => e.Click(true),
                         failureCallback: () => throw new InvalidOperationException($"None {to} found which match with '{userOrTeamName}'"));
                 }
