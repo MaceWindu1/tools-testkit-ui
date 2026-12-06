@@ -351,6 +351,11 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 // the first result once the flyout lists results for the text typed so far.
                 input.Click();
                 input.SendKeys(searchCriteria);
+
+                // The rows listed for the text typed so far: the search renders its results again, so these go stale.
+                var resultRows = By.XPath(AppElements.Xpath[AppReference.Entity.LookupFieldResultListItem].Replace("[NAME]", control.Name));
+                var typedResults = driver.FindElements(resultRows);
+
                 fieldContainer.ClickWhenAvailable(EntityElementsLocators.TextFieldLookupSearchButton(control.Name),
                     $"The '{control.Name}' lookup has no search button.");
 
@@ -358,6 +363,7 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 driver.WaitForTransaction();
 
                 // The search results load after the app is idle again: wait until the flyout lists them or says there are none.
+                PortalPageManager.WaitFor(driver, () => typedResults.All(PortalPageManager.IsStale), LookupSearchResultsTimeout);
                 var resultsOrNoRecords = By.XPath(
                     AppElements.Xpath[AppReference.Entity.LookupFieldResultListItem].Replace("[NAME]", control.Name) + "|" +
                     AppElements.Xpath[AppReference.Entity.LookupFieldNoRecordsText].Replace("[NAME]", control.Name));
