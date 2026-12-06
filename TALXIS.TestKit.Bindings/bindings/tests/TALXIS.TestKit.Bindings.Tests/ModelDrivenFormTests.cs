@@ -1,6 +1,7 @@
 namespace TALXIS.TestKit.Bindings.Tests
 {
     using System;
+    using System.Diagnostics;
     using Microsoft.VisualStudio.TestTools.UnitTesting;
     using OpenQA.Selenium;
     using TALXIS.TestKit.Selectors;
@@ -16,6 +17,9 @@ namespace TALXIS.TestKit.Bindings.Tests
         private static readonly Guid FirstAccount = new("a1b2c3d4-0000-0000-0000-000000000001");
         private static readonly Guid SecondAccount = new("a1b2c3d4-0000-0000-0000-000000000002");
         private static readonly Guid OtherAccount = new("a1b2c3d4-0000-0000-0000-000000000003");
+
+        // The default wait for an element (30 s) and a little more, but less than a retry of it.
+        private static readonly TimeSpan SingleWait = TimeSpan.FromSeconds(35);
 
         private IWebDriver driver = null!;
         private XrmApp xrmApp = null!;
@@ -237,6 +241,28 @@ namespace TALXIS.TestKit.Bindings.Tests
             var error = Assert.ThrowsExactly<WebDriverException>(() => this.app.Navigation.OpenRecord("account", Guid.NewGuid()));
 
             StringAssert.Contains(error.Message, "The record was not found.");
+        }
+
+        [TestMethod]
+        public void ReportsAMissingSitemapGroupAfterASingleWait()
+        {
+            var watch = Stopwatch.StartNew();
+
+            var error = Assert.ThrowsExactly<InvalidOperationException>(() => this.xrmApp.Navigation.GetGroupText("No Such Group"));
+
+            Assert.AreEqual("No group with the name 'No Such Group' is shown in the sitemap.", error.Message);
+            Assert.IsTrue(watch.Elapsed < SingleWait, $"It took {watch.Elapsed} to fail.");
+        }
+
+        [TestMethod]
+        public void ReportsAMissingAreaSwitcherAfterASingleWait()
+        {
+            var watch = Stopwatch.StartNew();
+
+            var error = Assert.ThrowsExactly<InvalidOperationException>(() => this.xrmApp.Navigation.GetAreaText());
+
+            Assert.AreEqual("No area switcher is shown, so the current area cannot be read.", error.Message);
+            Assert.IsTrue(watch.Elapsed < SingleWait, $"It took {watch.Elapsed} to fail.");
         }
 
         [TestMethod]
