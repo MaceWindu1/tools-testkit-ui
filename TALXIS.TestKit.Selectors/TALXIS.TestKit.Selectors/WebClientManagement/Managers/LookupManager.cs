@@ -335,6 +335,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             });
         }
 
+        // How long the lookup flyout may take to show the results of a search.
+        private static readonly TimeSpan LookupSearchResultsTimeout = TimeSpan.FromSeconds(10);
+
         internal void SearchInLookup(string searchCriteria, LookupItem control)
         {
             Client.Execute<object>(Client.GetOptions($"Search In Lookup {searchCriteria}"), driver =>
@@ -344,13 +347,27 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                     By.XPath(AppElements.Xpath[AppReference.Entity.TextFieldContainer].Replace("[NAME]", control.Name)));
                 var input = fieldContainer.FindElement(By.TagName("input"));
 
-                // Click the input, enter the search criteria, and submit with Enter key.
+                // Click the input, enter the search criteria and search with the field's search button: Enter would select
+                // the first result once the flyout lists results for the text typed so far.
                 input.Click();
                 input.SendKeys(searchCriteria);
-                input.SendKeys(Keys.Enter);
+
+                // The rows listed for the text typed so far: the search renders its results again, so these go stale.
+                var resultRows = By.XPath(AppElements.Xpath[AppReference.Entity.LookupFieldResultListItem].Replace("[NAME]", control.Name));
+                var typedResults = driver.FindElements(resultRows);
+
+                fieldContainer.ClickWhenAvailable(EntityElementsLocators.TextFieldLookupSearchButton(control.Name),
+                    $"The '{control.Name}' lookup has no search button.");
 
                 // Wait for the lookup transaction to complete.
                 driver.WaitForTransaction();
+
+                // The search results load after the app is idle again: wait until the flyout lists them or says there are none.
+                PortalPageManager.WaitFor(driver, () => typedResults.All(PortalPageManager.IsStale), LookupSearchResultsTimeout);
+                var resultsOrNoRecords = By.XPath(
+                    AppElements.Xpath[AppReference.Entity.LookupFieldResultListItem].Replace("[NAME]", control.Name) + "|" +
+                    AppElements.Xpath[AppReference.Entity.LookupFieldNoRecordsText].Replace("[NAME]", control.Name));
+                driver.WaitUntilAvailable(resultsOrNoRecords, LookupSearchResultsTimeout);
 
                 // Возвращаем значение, например, null.
                 return null;
