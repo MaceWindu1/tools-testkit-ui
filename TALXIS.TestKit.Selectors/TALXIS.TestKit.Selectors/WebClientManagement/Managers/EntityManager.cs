@@ -1965,6 +1965,24 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         internal int GetSubGridRecordIndexByLookup(string subGridName, string lookup, Guid recordId) =>
             Client.Execute(Client.GetNoRetryOptions($"Get Subgrid Record Index By Lookup: {subGridName}"), driver => GetSubGridRecordIndexByLookup(driver, subGridName, lookup, recordId)).Value;
 
+        // How long a subgrid may take to show its rows.
+        private static readonly TimeSpan SubGridRowsTimeout = TimeSpan.FromSeconds(10);
+
+        /// <summary>
+        /// Gets the first row of a subgrid whose cell of a column shows a value, or null when it shows none within a few seconds.
+        /// </summary>
+        internal IWebElement FindSubGridRowWithValue(string subGridName, string column, string value) =>
+            Client.Execute(Client.GetNoRetryOptions($"Find Subgrid Row: {subGridName}"), driver =>
+            {
+                driver.WaitUntilAvailable(EntityElementsLocators.SubGridContents(subGridName), $"Could not find the {subGridName} subgrid.");
+                var row = EntityElementsLocators.SubGridRowWithValue(column, value);
+
+                // The subgrid is found again on each try: it can render again while its rows load.
+                return driver.WaitUntil(
+                    d => d.FindElement(EntityElementsLocators.SubGridContents(subGridName)).FindElements(row).FirstOrDefault(),
+                    SubGridRowsTimeout);
+            }).Value;
+
         internal bool HighlightSubGridRecord(string subGridName, int index) =>
             Client.Execute(Client.GetNoRetryOptions($"Highlight Subgrid Record: {subGridName}"), driver => HighlightSubGridRecord(driver, subGridName, index)).Value;
 
