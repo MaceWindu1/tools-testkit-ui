@@ -78,7 +78,7 @@
         /// Clears the value for the field.
         /// </summary>
         /// <param name="fieldLabel">The field name.</param>
-        [When(@"I clear the '(.*)' (?:currency|numeric|text|datetime|boolean) field on the quick create")]
+        [When(@"I clear the '(.*)' (?:currency|numeric|text|datetime) field on the quick create")]
         public static void WhenIClearTheFieldOnTheQuickCreate(string fieldLabel)
         {
             string fieldLogicalName = XrmApp.Entity.GetFieldLogicalNameFromLabel(fieldLabel);

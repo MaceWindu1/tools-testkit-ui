@@ -264,7 +264,7 @@ The kinds of app each step acts on, worked out from the step bindings (a test ke
 | `Then I (should\|should not) be able to see the '(.*)' tab` | ✓ | ✓ |
 | `When I enter '(.*)' into the '(.*)' field on the form` | ✓ | ✓ |
 | `When I enter the following into the form` | ✓ | ✓ |
-| `When I clear the '(.*)' (?:currency\|numeric\|text\|boolean) field` | ✓ | – |
+| `When I clear the '(.*)' (?:currency\|numeric\|text) field` | ✓ | – |
 | `When I clear the '(.*)' optionset field` | ✓ | – |
 | `When I clear the '(.*)' multioptionset field` | ✓ | – |
 | `When I clear the '(.*)' datetime field` | ✓ | – |
@@ -369,7 +369,7 @@ The kinds of app each step acts on, worked out from the step bindings (a test ke
 | `When I enter '(.*)' into the '(.*)' field on the quick create` | ✓ | – |
 | `When I enter the following into the quick create` | ✓ | – |
 | `When I cancel the quick create` | ✓ | – |
-| `When I clear the '(.*)' (?:currency\|numeric\|text\|datetime\|boolean) field on the quick create` | ✓ | – |
+| `When I clear the '(.*)' (?:currency\|numeric\|text\|datetime) field on the quick create` | ✓ | – |
 | `When I clear the '(.*)' optionset field on the quick create` | ✓ | – |
 | `When I clear the '(.*)' lookup field on the quick create` | ✓ | – |
 | `When I save the quick create` | ✓ | – |
