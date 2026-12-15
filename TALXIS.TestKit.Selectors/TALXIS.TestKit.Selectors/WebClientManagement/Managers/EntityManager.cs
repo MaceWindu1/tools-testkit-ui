@@ -7,6 +7,7 @@ using System.Web;
 using AngleSharp.Dom;
 using OpenQA.Selenium;
 using OpenQA.Selenium.Interactions;
+using OpenQA.Selenium.Support.UI;
 using TALXIS.TestKit.Selectors.DTO;
 using TALXIS.TestKit.Selectors.DTO.Locators;
 using TALXIS.TestKit.Selectors.WebClientManagement.Helpers;
@@ -2219,7 +2220,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 Client.GetOptions("Get Flyout Container"),
                 driver =>
                 {
-                    return driver.WaitUntilAvailable(By.XPath(AppElements.Xpath[AppReference.Entity.SubGridOverflowContainer]));
+                    var wait = new WebDriverWait(driver, TimeSpan.FromSeconds(10)) { Message = "No flyout is open." };
+                    wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException));
+                    return wait.Until(GridManager.FindOpenFlyout);
                 });
 
             return result.Value;
@@ -2231,6 +2234,27 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         /// <param name="commandName">The name of the command.</param>
         /// <param name="timeout">The maximum time to wait.</param>
         /// <returns>The flyout command element.</returns>
+        // How long a command of an open flyout may take to show (some flyouts load their commands after they open).
+        private static readonly TimeSpan FlyoutCommandSettleTimeout = TimeSpan.FromSeconds(2);
+
+        /// <summary>
+        /// Gets whether the open flyout shows a command. Fails when no flyout is open.
+        /// </summary>
+        internal bool IsFlyoutCommandShown(string commandName)
+        {
+            var container = GetFlyoutContainer();
+            var commandLocator = By.XPath(AppElements.Xpath[AppReference.Entity.SubGridOverflowButton].Replace("[NAME]", commandName));
+            try
+            {
+                return new WebDriverWait(Client.Browser.Driver, FlyoutCommandSettleTimeout)
+                    .Until(_ => container.FindElements(commandLocator).Any(command => command.Displayed));
+            }
+            catch (WebDriverTimeoutException)
+            {
+                return false;
+            }
+        }
+
         internal IWebElement WaitUntilFlyoutCommandVisible(string commandName, TimeSpan timeout)
         {
             var container = GetFlyoutContainer();

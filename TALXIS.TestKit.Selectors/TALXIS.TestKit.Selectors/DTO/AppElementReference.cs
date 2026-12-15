@@ -543,9 +543,12 @@ namespace TALXIS.TestKit.Selectors
             { "Entity_SubGridViewPickerFlyout", "//div[contains(@id, 'ViewSelector') and contains(@flyoutroot, 'flyoutRootNode')]" },
             { "Entity_SubGridCommandBar", ".//ul[contains(@data-id, 'CommandBar')]" },
             { "Entity_SubGridCommandLabel", ".//button//span[text()=\"[NAME]\"]" },
-            { "Entity_SubGridOverflowContainer", ".//div[contains(@data-id, 'flyoutRootNode')]" },
+            // A command's flyout opens as a menu in the Fluent portal. Closed menus stay there, hidden: the open flyout is the
+            // last one shown (GridManager.FindOpenFlyout).
+            { "Entity_SubGridOverflowContainer", "//div[@id='__fluentPortalMountNode']//ul[@role='menu']" },
             { "Entity_SubGridCommandOverflowButton", ".//button[contains(@data-id, 'OverflowButton')]" },
-            { "Entity_SubGridOverflowButton", ".//button[contains(@aria-label, '[NAME]')]" },
+            // A flyout command's label is its text; its aria-label can say more (e.g. 'See associated records').
+            { "Entity_SubGridOverflowButton", ".//button[contains(@aria-label, '[NAME]') or .//span[normalize-space(text())='[NAME]']]" },
             { "Entity_SubGridHighDensityList", ".//div[contains(@data-lp-id, \"ReadOnlyGrid|[NAME]\") and contains(@class, 'editableGrid')]" },
             { "Entity_EditableSubGridList", ".//div[contains(@data-lp-id, \"[NAME]\") and contains(@class, 'editableGrid') and not(contains(@class, 'readonly'))]" },
             { "Entity_EditableSubGridListCells", ".//div[contains(@wj-part, 'cells') and contains(@class, 'wj-cells') and contains(@role, 'grid')]" },

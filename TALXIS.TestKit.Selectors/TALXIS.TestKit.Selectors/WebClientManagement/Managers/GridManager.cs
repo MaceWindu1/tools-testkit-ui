@@ -428,9 +428,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                 if (!subGrid.TryFindElement(EntityElementsLocators.SubGridCommandBar( subGridName), out var subGridCommandBar))
                     throw new InvalidOperationException($"Unable to locate the Commandbar for {subGridName}.");
 
-                // Click on a command (if it is in the CommandBar)
+                // Click on a command (if it is in the CommandBar), and on a command under it when it opens a flyout
                 if (TryClickCommand(subGridCommandBar, name, driver))
-                    return true;
+                    return ClickSubMenuCommands(driver, name, subName, subSecondName, subGridName);
 
                 // Click on a command in “More Commands”
                 if (!TryClickMoreCommands(subGridCommandBar, name, driver, subGridName))
@@ -1129,19 +1129,17 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             if (subName == null)
                 return true; // If there is no `subName`, just terminate execution
 
-            var overflowContainer = driver.FindElement(EntityElementsLocators.SubGridOverflowContainer);
-
-            if (!overflowContainer.TryFindElement(EntityElementsLocators.SubGridOverflowButton( subName), out var overflowButton))
-                throw new InvalidOperationException($"No command '{subName}' under '{name}' in {subGridName} Commandbar.");
+            var overflowButton = FindFlyoutCommand(driver, subName)
+                ?? throw new InvalidOperationException($"No command '{subName}' under '{name}' in {subGridName} Commandbar.");
 
             overflowButton.Click(true);
             driver.WaitForTransaction();
 
-            // Checking `subSecondName`
+            // Checking `subSecondName`: it is on the flyout the first command opened.
             if (subSecondName != null)
             {
-                if (!overflowContainer.TryFindElement(EntityElementsLocators.SubGridOverflowButton(subSecondName), out var secondOverflowCommand))
-                    throw new InvalidOperationException($"No command '{subSecondName}' under '{subName}' in {subGridName} Commandbar.");
+                var secondOverflowCommand = FindFlyoutCommand(driver, subSecondName)
+                    ?? throw new InvalidOperationException($"No command '{subSecondName}' under '{subName}' in {subGridName} Commandbar.");
 
                 secondOverflowCommand.Click(true);
                 driver.WaitForTransaction();
@@ -1188,6 +1186,30 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             return false;
         }
 
+        // How long the flyout opened last may take to show a command: some flyouts load their commands after they open.
+        private static readonly TimeSpan FlyoutCommandTimeout = TimeSpan.FromSeconds(10);
+
+        /// <summary>
+        /// The flyout of a command that is open (the last one shown: a flyout opened from another one replaces it), or null.
+        /// </summary>
+        internal static IWebElement FindOpenFlyout(ISearchContext driver) =>
+            driver.FindElements(EntityElementsLocators.SubGridOverflowContainer).LastOrDefault(flyout => flyout.Displayed);
+
+        // The command on the flyout opened last, or null when it does not show the command.
+        private static IWebElement FindFlyoutCommand(IWebDriver driver, string commandName)
+        {
+            var wait = new WebDriverWait(driver, FlyoutCommandTimeout);
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException));
+            try
+            {
+                return wait.Until(d => FindOpenFlyout(d)?.FindElements(EntityElementsLocators.SubGridOverflowButton(commandName)).FirstOrDefault());
+            }
+            catch (WebDriverTimeoutException)
+            {
+                return null;
+            }
+        }
+
         private static bool TryClickMoreCommands(IWebElement commandBar, string commandName, IWebDriver driver, string subGridName)
         {
             if (!commandBar.TryFindElement(EntityElementsLocators.SubGridOverflowButton( "More commands"), out var moreCommands))
@@ -1196,9 +1218,8 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             moreCommands.Click(true);
             driver.WaitForTransaction();
 
-            var overflowContainer = driver.FindElement(EntityElementsLocators.SubGridOverflowContainer);
-
-            if (overflowContainer.TryFindElement(EntityElementsLocators.SubGridOverflowButton( commandName), out var overflowCommand))
+            var overflowCommand = FindFlyoutCommand(driver, commandName);
+            if (overflowCommand != null)
             {
                 overflowCommand.Click(true);
                 driver.WaitForTransaction();
