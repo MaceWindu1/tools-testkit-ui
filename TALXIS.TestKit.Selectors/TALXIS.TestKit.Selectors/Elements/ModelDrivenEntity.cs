@@ -99,6 +99,11 @@ namespace TALXIS.TestKit.Selectors
 
                     // A value without a time is compared by its date.
                     return expected.Contains(':', StringComparison.Ordinal) ? dateTime == expectedDateTime : dateTime?.Date == expectedDateTime.Date;
+                case "boolean" when !bool.TryParse(expected, out _):
+                    // A label of a two-option field (the assign dialog's 'Me') is compared with the label the field shows.
+                    var twoOptions = new OptionSet { Name = fieldLogicalName };
+                    actual = inHeader ? entity.GetHeaderValue(twoOptions) : entity.GetValue(twoOptions);
+                    return actual == expected;
                 case "boolean":
                     var boolean = new BooleanItem { Name = fieldLogicalName };
                     var booleanValue = inHeader ? entity.GetHeaderValue(boolean) : entity.GetValue(boolean);

@@ -583,7 +583,9 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement.Helpers
             return client.Execute(client.GetOptions($"Set BooleanItem Value: {option.Name}"), driver =>
             {
                 // ensure that the option.Name value is lowercase -- will cause XPath lookup issues
-                option.Name = option.Name.ToLowerInvariant();
+                // (a column's logical name is; a dialog's own field is not: the assign dialog's rdoMe_id)
+                if (formContextType != FormContextType.Dialog)
+                    option.Name = option.Name.ToLowerInvariant();
 
                 IWebElement fieldContainer = null;
                 fieldContainer = ValidateFormContext(client, driver, formContextType, option.Name, fieldContainer);
