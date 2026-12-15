@@ -92,6 +92,11 @@ namespace TALXIS.TestKit.Selectors
             public static string MenuCommand = "Portal_Grid_MenuCommand";
             public static string CommandIcon = "Portal_Grid_CommandIcon";
             public static string CommandsLoading = "Portal_Grid_CommandsLoading";
+            public static string HeaderTitle = "Portal_Grid_HeaderTitle";
+            public static string CellSwitch = "Portal_Grid_CellSwitch";
+            public static string CellEditor = "Portal_Grid_CellEditor";
+            public static string CellLoading = "Portal_Grid_CellLoading";
+            public static string HorizontalScrollViewports = "Portal_Grid_HorizontalScrollViewports";
         }
 
         public static class Login
@@ -173,6 +178,14 @@ namespace TALXIS.TestKit.Selectors
             { "Portal_Grid_MenuCommand", ".ms-ContextualMenu [data-command]" },
             { "Portal_Grid_CommandIcon", "svg[data-src], img[src]" },
             { "Portal_Grid_CommandsLoading", ".ms-Shimmer-container" },
+            // Cells of a dataset grid: a header shows its column's display name as the title of its button (its text adds
+            // '*' for a required column); a yes/no cell is a Fluent Toggle; a cell being edited holds a Fluent TextField; a
+            // cell whose content is loading (e.g. recalculated) shows a shimmer.
+            { "Portal_Grid_HeaderTitle", "button[title]" },
+            { "Portal_Grid_CellSwitch", "button[role='switch']" },
+            { "Portal_Grid_CellEditor", "input.ms-TextField-field" },
+            { "Portal_Grid_CellLoading", "[data-is-loading='true'], .ms-Shimmer-container" },
+            { "Portal_Grid_HorizontalScrollViewports", ".ag-body-horizontal-scroll-viewport, .ag-center-cols-viewport" },
 
             // Login (the Azure AD B2C local-account sign-in page)
             { "Portal_Login_SignInName", "#signInName" },

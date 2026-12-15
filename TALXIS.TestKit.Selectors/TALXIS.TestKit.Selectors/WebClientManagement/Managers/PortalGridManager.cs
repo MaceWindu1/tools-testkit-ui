@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenQA.Selenium;
+using OpenQA.Selenium.Interactions;
 using TALXIS.TestKit.Selectors.Browser;
 using TALXIS.TestKit.Selectors.DTO.Locators;
 
@@ -165,6 +166,246 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
                     && PortalPageManager.BecomesAbsent(driver, () => FindRowButton(FindRows(driver, recordId), button) != null, LoadTimeout);
             });
         }
+
+        internal BrowserCommandResult<bool> SetDatasetSwitch(string row, string column, bool on)
+        {
+            return Client.Execute(Client.GetNoRetryOptions($"Set Portal Dataset Switch: {column}"), driver =>
+            {
+                var description = $"The '{column}' switch of the '{row}' row";
+                if (IsSwitchOn(WaitForDatasetSwitch(driver, row, column)) == on)
+                    return true;
+
+                if (PortalPageManager.IsDisabled(WaitForDatasetSwitch(driver, row, column)))
+                    throw new InvalidOperationException($"{description} is read-only.");
+
+                PortalPageManager.ClickWhenUnblocked(driver, () => FindDatasetSwitch(driver, row, column), CommandTimeout, description);
+
+                // The grid saves the change and re-renders the switch a moment after the click.
+                PortalPageManager.WaitUntil(
+                    driver,
+                    d => FindDatasetSwitch(d, row, column) is IWebElement toggle && IsSwitchOn(toggle) == on,
+                    CommandTimeout,
+                    $"{description} did not turn {(on ? "on" : "off")}.");
+                return true;
+            });
+        }
+
+        internal BrowserCommandResult<bool> IsDatasetSwitchOn(string row, string column, bool on)
+        {
+            return Client.Execute(Client.GetNoRetryOptions($"Is Portal Dataset Switch On: {column}"), driver =>
+            {
+                WaitForDatasetSwitch(driver, row, column);
+                return PortalPageManager.WaitFor(driver, () => FindDatasetSwitch(driver, row, column) is IWebElement toggle && IsSwitchOn(toggle) == on, CommandTimeout);
+            });
+        }
+
+        internal BrowserCommandResult<bool> EnterDatasetCellValue(string row, string column, string value)
+        {
+            return Client.Execute(Client.GetNoRetryOptions($"Enter Portal Dataset Cell Value: {column}"), driver =>
+            {
+                var description = $"The '{column}' cell of the '{row}' row";
+                var cell = WaitForRenderedDatasetCell(driver, row, column);
+
+                // A column with one-click editing shows its editor all the time and saves without Enter.
+                if (cell.FindElements(PortalGridElementsLocators.CellEditor).Count > 0)
+                    throw new InvalidOperationException($"{description} always shows its editor (one-click editing), which this step does not support.");
+
+                var before = CellText(cell);
+                new Actions(driver).DoubleClick(cell).Perform();
+
+                var editor = PortalPageManager.WaitUntil(
+                    driver,
+                    d => FindDatasetCell(d, row, column)?.FindElements(PortalGridElementsLocators.CellEditor).FirstOrDefault(e => e.Displayed),
+                    CommandTimeout,
+                    $"{description} did not open for editing; it may be read-only.");
+
+                // The editor is React-controlled and prefilled: select all and type over it, then Enter saves the value.
+                editor.SendKeys(Keys.Control + "a");
+                editor.SendKeys(value);
+                editor.SendKeys(Keys.Enter);
+
+                // The cell must show the value, and must have changed unless it showed the value before: a cell that kept its
+                // old value (the edit not saved) does not pass on a similar number.
+                PortalPageManager.WaitUntil(
+                    driver,
+                    d =>
+                    {
+                        var shown = FindDatasetCell(d, row, column);
+                        if (!IsRendered(shown) || shown.FindElements(PortalGridElementsLocators.CellEditor).Count > 0)
+                            return false;
+
+                        var text = CellText(shown);
+                        return ShowsEnteredValue(text, value) && (text != before || ShowsEnteredValue(before, value));
+                    },
+                    CommandTimeout,
+                    $"{description} does not show '{value}' after it was entered.");
+                return true;
+            });
+        }
+
+        internal BrowserCommandResult<string> GetDatasetCellValue(string row, string column, string expected)
+        {
+            return Client.Execute(Client.GetNoRetryOptions($"Get Portal Dataset Cell Value: {column}"), driver =>
+            {
+                var shown = CellText(WaitForRenderedDatasetCell(driver, row, column));
+                PortalPageManager.WaitFor(
+                    driver,
+                    () =>
+                    {
+                        var cell = FindDatasetCell(driver, row, column);
+                        if (IsRendered(cell))
+                            shown = CellText(cell);
+
+                        return shown == expected;
+                    },
+                    CommandTimeout);
+                return shown;
+            });
+        }
+
+        /// <summary>
+        /// Finds the cell of a field-bound dataset grid in the row with the given name and the column with the given header,
+        /// in the topmost dialog when one is shown, otherwise on the page. The grid is the displayed one that has both: a
+        /// column whose header shows the given header (its button's title, or its text without the required marker '*'),
+        /// and a row with a cell that shows the given name. A column out of view whose cells are not rendered is scrolled to;
+        /// rows are not (ag-grid renders the rows in view and a few more).
+        /// </summary>
+        /// <returns>The cell, or null when it is not rendered (yet).</returns>
+        /// <exception cref="InvalidOperationException">More than one row of the grid, or more than one grid, has the name and
+        /// the header.</exception>
+        internal static IWebElement FindDatasetCell(IWebDriver driver, string row, string column)
+        {
+            // One script instead of a call per cell: a wizard page can hold several grids with many cells. Text is compared as
+            // PortalPageManager.NormalizeText does (icon glyphs removed, whitespace collapsed).
+            var selectors = new Dictionary<string, object>
+            {
+                ["gridRoot"] = PortalGridElementsLocators.GridRootSelector,
+                ["headers"] = PortalGridElementsLocators.HeadersSelector,
+                ["headerTitle"] = PortalGridElementsLocators.HeaderTitleSelector,
+                ["rowCells"] = PortalGridElementsLocators.RowCellsSelector,
+                ["rowsWithRowId"] = PortalGridElementsLocators.RowsWithRowIdSelector,
+                ["cellsOfColumn"] = PortalGridElementsLocators.CellsOfColumnSelector,
+                ["scrollViewports"] = PortalGridElementsLocators.HorizontalScrollViewportsSelector,
+            };
+            var result = ((IJavaScriptExecutor)driver).ExecuteScript(FindDatasetCellScript, PortalPageManager.GetTopmostModal(driver), row, column, selectors);
+            return result is string error ? throw new InvalidOperationException(error) : result as IWebElement;
+        }
+
+        private const string FindDatasetCellScript = @"
+            var scope = arguments[0] || document, row = arguments[1], column = arguments[2], s = arguments[3];
+            var glyphs = new RegExp('[' + String.fromCharCode(0xE000) + '-' + String.fromCharCode(0xF8FF) + ']', 'g');
+            var norm = function (t) { return (t || '').replace(glyphs, '').replace(/\s+/g, ' ').trim(); };
+            var all = function (root, selector) { return Array.prototype.slice.call(root.querySelectorAll(selector)); };
+            var shown = function (e) { return !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length); };
+            var matches = [];
+            var grids = all(scope, s.gridRoot).filter(shown);
+            for (var i = 0; i < grids.length; i++) {
+                var grid = grids[i];
+                // The column's display name is the title of the header's button (an aggregated column's title adds the
+                // aggregation) and the header's text without the '*' of a required column.
+                var header = all(grid, s.headers).find(function (h) {
+                    var titled = all(h, s.headerTitle).find(function (b) { return b.getAttribute('title'); });
+                    return (titled && titled.getAttribute('title') === column) || norm(h.innerText).replace(/\*+$/, '').trim() === column;
+                });
+                if (!header) { continue; }
+                var rowIds = [];
+                all(grid, s.rowCells).forEach(function (cell) {
+                    var rowElement = norm(cell.innerText) === row ? cell.closest('[row-id]') : null;
+                    var id = rowElement && rowElement.getAttribute('row-id');
+                    if (id && rowIds.indexOf(id) < 0) { rowIds.push(id); }
+                });
+                if (rowIds.length > 1) { return 'More than one row of the grid shows \'' + row + '\'.'; }
+                if (rowIds.length === 1) { matches.push({ grid: grid, header: header, rowId: rowIds[0] }); }
+            }
+            if (matches.length === 0) { return null; }
+            if (matches.length > 1) { return 'More than one grid shows the \'' + column + '\' column and the \'' + row + '\' row.'; }
+            var match = matches[0];
+            var cell = all(match.grid, s.rowsWithRowId.replace('[ID]', match.rowId))
+                .map(function (r) { return r.querySelector(s.cellsOfColumn.replace(/\[COLUMN\]/g, match.header.getAttribute('col-id'))); })
+                .find(function (c) { return c; });
+            if (cell) { cell.scrollIntoView({ block: 'center', inline: 'center' }); return cell; }
+            // ag-grid renders the cells of the columns in view only (the headers always): scroll to the column.
+            all(match.grid, s.scrollViewports).forEach(function (v) { v.scrollLeft = match.header.offsetLeft; v.dispatchEvent(new Event('scroll')); });
+            return null;";
+
+        /// <summary>
+        /// Gets whether a cell shows an entered value: the value as entered, or, for a number, the same number formatted
+        /// (thousands separators, decimal places, currency or unit), e.g. '1 500,00 Kč' for '1500' and '12,50' for '12,5'.
+        /// </summary>
+        internal static bool ShowsEnteredValue(string shown, string value)
+        {
+            var entered = PortalPageManager.NormalizeText(value);
+            if (shown == entered)
+                return true;
+
+            var number = NumberOf(entered, allowAround: false);
+            return number != null && number == NumberOf(shown, allowAround: true);
+        }
+
+        // A number as its digits with its decimals ('1500', '12.5', '-5'): spaces and separators left out, a decimal part
+        // without trailing zeros. The last separator ('.' or ',') starts the decimals unless exactly three digits follow it
+        // (then it groups thousands). Null when the text is not a number; a shown number may have a currency or unit around it.
+        private static string NumberOf(string text, bool allowAround)
+        {
+            var match = (allowAround ? ShownNumber : EnteredNumber).Match(text ?? string.Empty);
+            if (!match.Success)
+                return null;
+
+            var number = match.Groups["number"].Value.Replace(" ", string.Empty);
+            var separator = number.LastIndexOfAny(new[] { '.', ',' });
+            var decimals = separator >= 0 && number.Length - separator - 1 != 3 ? number.Substring(separator + 1).TrimEnd('0') : string.Empty;
+            var whole = new string((separator >= 0 && number.Length - separator - 1 != 3 ? number.Substring(0, separator) : number).Where(char.IsDigit).ToArray()).TrimStart('0');
+            return match.Groups["sign"].Value + (whole.Length == 0 ? "0" : whole) + (decimals.Length == 0 ? string.Empty : "." + decimals);
+        }
+
+        private static readonly System.Text.RegularExpressions.Regex EnteredNumber = new System.Text.RegularExpressions.Regex(@"^(?<sign>-?)(?<number>\d[\d .,]*)$");
+
+        private static readonly System.Text.RegularExpressions.Regex ShownNumber = new System.Text.RegularExpressions.Regex(@"^[^\d-]*(?<sign>-?)(?<number>\d[\d .,]*?)[^\d]*$");
+
+        private static IWebElement WaitForDatasetCell(IWebDriver driver, string row, string column, TimeSpan timeout)
+        {
+            return PortalPageManager.WaitUntil(driver, d => FindDatasetCell(d, row, column), timeout, $"No virtual dataset grid shows the '{column}' column and the '{row}' row.");
+        }
+
+        // A cell renders its content a moment after the cell itself, and shows a loading state while the page recalculates it.
+        private static IWebElement WaitForRenderedDatasetCell(IWebDriver driver, string row, string column)
+        {
+            WaitForDatasetCell(driver, row, column, LoadTimeout);
+            return PortalPageManager.WaitUntil(
+                driver,
+                d => FindDatasetCell(d, row, column) is IWebElement cell && IsRendered(cell) ? cell : null,
+                CommandTimeout,
+                $"The '{column}' cell of the '{row}' row did not finish loading.");
+        }
+
+        private static IWebElement WaitForDatasetSwitch(IWebDriver driver, string row, string column)
+        {
+            WaitForDatasetCell(driver, row, column, LoadTimeout);
+            try
+            {
+                return PortalPageManager.WaitUntil(driver, d => FindDatasetSwitch(d, row, column), CommandTimeout, $"The '{column}' cell of the '{row}' row did not show its switch.");
+            }
+            catch (WebDriverTimeoutException) when (IsRendered(FindDatasetCell(driver, row, column)))
+            {
+                throw new InvalidOperationException($"The '{column}' cell of the '{row}' row is not a switch.");
+            }
+        }
+
+        private static IWebElement FindDatasetSwitch(IWebDriver driver, string row, string column)
+        {
+            return FindDatasetCell(driver, row, column)?.FindElements(PortalGridElementsLocators.CellSwitch).FirstOrDefault();
+        }
+
+        private static bool IsRendered(IWebElement cell) => cell != null && cell.FindElements(PortalGridElementsLocators.CellLoading).Count == 0;
+
+        // What a cell shows: its text, or the value of the editor it shows.
+        private static string CellText(IWebElement cell)
+        {
+            var editor = cell.FindElements(PortalGridElementsLocators.CellEditor).FirstOrDefault();
+            return editor != null ? PortalPageManager.NormalizeText(editor.GetAttribute("value")) : PortalPageManager.NormalizeText(cell.Text);
+        }
+
+        private static bool IsSwitchOn(IWebElement toggle) => toggle.GetAttribute("aria-checked") == "true";
 
         /// <summary>
         /// Waits for a subgrid to be rendered and its records to be loaded.
