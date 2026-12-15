@@ -1,4 +1,5 @@
 import { MetadataRepository, RecordRepository } from '../repositories';
+import DeepInsertError from './deepInsertError';
 import { DeepInsertResponse } from './deepInsertResponse';
 import Record from './record';
 
@@ -32,6 +33,8 @@ export default class DeepInsertService {
      * @param dataByAlias References to previously created records by alias.
      * @param {RecordRepository} repository An optional repository to override the default.
      * @returns {Promise<DeepInsertResponse>} An async result with references to created records.
+     * When a record can not be created, it fails with a {@link DeepInsertError} that references
+     * the records created before.
      * @memberof DeepInsertService
      */
   public async deepInsert(
@@ -40,7 +43,23 @@ export default class DeepInsertService {
     dataByAlias: { [alias: string]: Xrm.LookupValue },
     repository?: RecordRepository,
   ): Promise<DeepInsertResponse> {
-    const repo = repository ?? this.recordRepository;
+    const createdRecords: Xrm.LookupValue[] = [];
+    try {
+      return await this.insert(
+        logicalName, record, dataByAlias, repository ?? this.recordRepository, createdRecords,
+      );
+    } catch (error) {
+      throw new DeepInsertError(error, createdRecords);
+    }
+  }
+
+  private async insert(
+    logicalName: string,
+    record: Record,
+    dataByAlias: { [alias: string]: Xrm.LookupValue },
+    repo: RecordRepository,
+    createdRecords: Xrm.LookupValue[],
+  ): Promise<DeepInsertResponse> {
     const recordToCreate = record;
     const associatedRecords: { alias?: string, reference: Xrm.LookupValue }[] = [];
 
@@ -59,9 +78,10 @@ export default class DeepInsertService {
 
     const lookupRecordsByNavProp = DeepInsertService.getManyToOneRecords(recordToCreate);
     const singleNavProps = Object.keys(lookupRecordsByNavProp);
-    await Promise.all(singleNavProps.map(async (singleNavProp) => {
+    await DeepInsertService.whenAll(singleNavProps.map(async (singleNavProp) => {
       const res = await this.createLookupRecord(
         logicalName, recordToCreate, lookupRecordsByNavProp, singleNavProp, dataByAlias, repo,
+        createdRecords,
       );
       associatedRecords.push(res.record, ...res.associatedRecords);
     }));
@@ -77,14 +97,16 @@ export default class DeepInsertService {
     }
 
     const recordToCreateRef = await repo.upsertRecord(logicalName, recordToCreate);
+    createdRecords.push(recordToCreateRef);
 
     if (Object.keys(record).includes('@bpf')) {
         DeepInsertService.setBusinessProcessFlowStage(record, recordToCreateRef.id, repo);
     }
 
-    await Promise.all(Object.keys(collRecordsByNavProp).map(async (collNavProp) => {
+    await DeepInsertService.whenAll(Object.keys(collRecordsByNavProp).map(async (collNavProp) => {
       const result = await this.createCollectionRecords(
         logicalName, recordToCreateRef, collRecordsByNavProp, collNavProp, dataByAlias, repo,
+        createdRecords,
       );
       associatedRecords.push(...result);
     }));
@@ -104,6 +126,21 @@ export default class DeepInsertService {
         reference: recordToCreateRef,
       },
     };
+  }
+
+  // Waits for all the tasks before it fails with the first error, so that no record is still being
+  // created, and missing from the created records, when the deep insert fails.
+  private static async whenAll<T>(tasks: Promise<T>[]): Promise<T[]> {
+    const errors: unknown[] = [];
+    const results = await Promise.all(tasks.map((task) => task.catch((error: unknown) => {
+      errors.push(error);
+      return undefined as unknown as T;
+    })));
+    if (errors.length > 0) {
+      throw errors[0];
+    }
+
+    return results;
   }
 
   private static getAliasedLookups(record: Record) {
@@ -178,6 +215,7 @@ export default class DeepInsertService {
     singleNavProp: string,
     createdRecordsByAlias: { [alias: string]: Xrm.LookupValue },
     repository: RecordRepository,
+    createdRecords: Xrm.LookupValue[],
   ): Promise<DeepInsertResponse> {
     const record = entity;
     delete record[singleNavProp];
@@ -208,8 +246,9 @@ export default class DeepInsertService {
       throw new Error(`Unable to determine target entity for ${singleNavProp}.`);
     }
 
-    const deepInsertResponse = await this.deepInsert(
+    const deepInsertResponse = await this.insert(
       entityName, navigationPropertyMap[singleNavProp], createdRecordsByAlias, repository,
+      createdRecords,
     );
     const entitySet = await this.metadataRepository.getEntitySetForEntity(entityName);
     record[`${singleNavProp}@odata.bind`] = `/${entitySet}(${deepInsertResponse.record.reference.id})`;
@@ -224,6 +263,7 @@ export default class DeepInsertService {
     collNavProp: string,
     refsByAlias: { [alias: string]: Xrm.LookupValue },
     repository: RecordRepository,
+    createdRecords: Xrm.LookupValue[],
   ): Promise<{ alias?: string, reference: Xrm.LookupValue }[]> {
     const relMetadata = await this.metadataRepository.getRelationshipMetadata(collNavProp);
     const set = await this.metadataRepository.getEntitySetForEntity(logicalName);
@@ -237,6 +277,7 @@ export default class DeepInsertService {
         parent,
         refsByAlias,
         repository,
+        createdRecords,
       );
     }
 
@@ -250,6 +291,7 @@ export default class DeepInsertService {
       parent,
       refsByAlias,
       repository,
+      createdRecords,
     );
   }
 
@@ -261,14 +303,15 @@ export default class DeepInsertService {
     parent: Xrm.LookupValue,
     refsByAlias: { [alias: string]: Xrm.LookupValue },
     repository: RecordRepository,
+    createdRecords: Xrm.LookupValue[],
   ): Promise<{ alias?: string, reference: Xrm.LookupValue }[]> {
     const oppNavProp = await this.metadataRepository
       .getLookupPropertyForCollectionProperty(navProp);
 
-    const res = await Promise.all(navPropMap[navProp].map((oneToManyRecord) => {
+    const res = await DeepInsertService.whenAll(navPropMap[navProp].map((oneToManyRecord) => {
       // eslint-disable-next-line no-param-reassign
       oneToManyRecord[`${oppNavProp}@odata.bind`] = `/${entitySet}(${parent.id})`;
-      return this.deepInsert(entity, oneToManyRecord, refsByAlias, repository);
+      return this.insert(entity, oneToManyRecord, refsByAlias, repository, createdRecords);
     }));
 
     return res.reduce<{ reference: Xrm.LookupValue; alias?: string; }[]>(
@@ -283,13 +326,16 @@ export default class DeepInsertService {
     parent: Xrm.LookupValue,
     createdRecordsByAlias: { [alias: string]: Xrm.LookupValue },
     repository: RecordRepository,
+    createdRecords: Xrm.LookupValue[],
   ): Promise<{ alias?: string, reference: Xrm.LookupValue }[]> {
-    const result = await Promise.all(navPropMap[navProp].map(async (manyToManyRecord) => {
-      const response = await this.deepInsert(
+    const records = navPropMap[navProp];
+    const result = await DeepInsertService.whenAll(records.map(async (manyToManyRecord) => {
+      const response = await this.insert(
         entity,
         manyToManyRecord,
         createdRecordsByAlias,
         repository,
+        createdRecords,
       );
 
       await repository.associateManyToManyRecords(
