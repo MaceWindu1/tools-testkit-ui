@@ -313,6 +313,15 @@ namespace TALXIS.TestKit.Bindings.Tests
             Assert.IsTrue(this.xrmApp.Navigation.IsNewLookEnabled(), "An app without the toggle has only the new look.");
         }
 
+        [TestMethod]
+        public void ReadsTheActiveStageOfTheBusinessProcessFlow()
+        {
+            Assert.IsNull(this.xrmApp.BusinessProcessFlow.GetActiveStage(), "A form without a business process flow has no active stage.");
+
+            ((IJavaScriptExecutor)this.driver).ExecuteScript("Xrm.Page.data = { process: { getActiveStage: () => ({ getName: () => 'Store' }) } };");
+            Assert.AreEqual("Store", this.xrmApp.BusinessProcessFlow.GetActiveStage());
+        }
+
         private string ClickedCommand() => this.driver.FindElement(By.TagName("body")).GetAttribute("data-clicked");
 
         // Shows the page as a form of the given type (Xrm.Page.ui.getFormType), with or without the read-only notification.

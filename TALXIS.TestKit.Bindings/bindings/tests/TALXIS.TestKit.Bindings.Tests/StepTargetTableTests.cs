@@ -90,7 +90,7 @@ namespace TALXIS.TestKit.Bindings.Tests
         [DataRow("Then the '(.*)' subarea should be disabled with the message '(.*)'", NotSupported, Supported)]
         [DataRow("Then the '(.*)' command on the '(.*)' subgrid should be enabled", Supported, Supported)]
         [DataRow("Then the '(.*)' command on the '(.*)' subgrid should be disabled", Supported, NotSupported)]
-        [DataRow("Then the record should be in the '(.*)' stage of the business process flow", NotSupported, NotSupported)]
+        [DataRow("Then the record should be in the '(.*)' stage of the business process flow", Supported, NotSupported)]
         [DataRow("When I enter '(.*)' into the '(.*)' field on the dialog", Partly, Supported)]
         [DataRow("When I choose the '(.*)' option on the dialog", NotSupported, Supported)]
         [DataRow("Then the virtual dataset grid should contain '(.*)'", NotSupported, Supported)]
