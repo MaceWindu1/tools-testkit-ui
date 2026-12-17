@@ -11,6 +11,7 @@ namespace TALXIS.TestKit.Selectors.DTO.Locators
     {
         internal static By RelatedEntityLabel(string name) => By.XPath(AppElements.Xpath[AppReference.Lookup.RelatedEntityLabel].Replace("[NAME]", name));
         internal static By AdvancedLookupButton => By.XPath(AppElements.Xpath[AppReference.Lookup.AdvancedLookupButton]);
+        internal static By ScopeToggleButton => By.XPath(AppElements.Xpath[AppReference.Lookup.ScopeToggleButton]);
         internal static By ViewRows => By.XPath(AppElements.Xpath[AppReference.Lookup.ViewRows]);
         internal static By LookupResultRows => By.XPath(AppElements.Xpath[AppReference.Lookup.LookupResultRows]);
         internal static By NewButton => By.XPath(AppElements.Xpath[AppReference.Lookup.NewButton]);
