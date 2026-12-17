@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Model-driven app site map test page</title></head>
+<body>
+<!-- A site map with two areas as far as the navigation reads it: the area switcher button opens a flyout of the areas,
+     and the left navigation shows the sub areas of the current area. Both areas have a Contacts sub area. -->
+<button data-id="sitemap-areaSwitcher-expand-btn">Sales</button>
+<div id="flyoutHost"></div>
+<div data-id="navbar-container"><div><ul id="subAreas"></ul></div></div>
+<script>
+  const areas = { Sales: ['Accounts', 'Contacts'], Service: ['Cases', 'Contacts'] };
+  let currentArea = 'Sales';
+
+  window.UCWorkBlockTracker = { isAppIdle: () => true };
+
+  function item(dataId, text) {
+    const listItem = document.createElement('li');
+    listItem.dataset.id = dataId;
+    listItem.setAttribute('role', 'treeitem');
+    listItem.textContent = text;
+    return listItem;
+  }
+
+  function showSubAreas() {
+    const list = document.getElementById('subAreas');
+    list.replaceChildren(item('sitemap-entity-Pinned', ''));
+    for (const subArea of areas[currentArea]) {
+      const subAreaItem = item('sitemap-entity-' + subArea, subArea);
+      subAreaItem.addEventListener('click', () => document.body.dataset.opened = currentArea + '/' + subArea);
+      list.append(subAreaItem);
+    }
+  }
+
+  function showAreaFlyout() {
+    const flyout = document.createElement('div');
+    flyout.dataset.lpId = 'sitemap-area-switcher-flyout';
+    const list = document.createElement('ul');
+    for (const area of Object.keys(areas)) {
+      const areaItem = document.createElement('li');
+      areaItem.setAttribute('aria-checked', String(area === currentArea));
+      areaItem.textContent = area;
+      areaItem.addEventListener('click', () => {
+        currentArea = area;
+        flyout.remove();
+        showSubAreas();
+      });
+      list.append(areaItem);
+    }
+    flyout.append(list);
+    document.getElementById('flyoutHost').replaceChildren(flyout);
+  }
+
+  document.querySelector('[data-id="sitemap-areaSwitcher-expand-btn"]').addEventListener('click', showAreaFlyout);
+  showSubAreas();
+</script>
+</body>
+</html>

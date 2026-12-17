@@ -444,18 +444,14 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         {
             return Client.Execute(Client.GetOptions("Open Sub Area"), driver =>
             {
-                //If the subarea is already in the left hand nav, click it
-                var success = TryOpenSubArea(driver, subarea);
-                if (!success)
-                {
-                    success = TryOpenArea(area);
-                    if (!success)
-                        throw new InvalidOperationException($"Area with the name '{area}' not found. ");
+                // Open the area first so a sub area of another area is not clicked; an app with a single area shows no area switcher.
+                var hasAreaSwitcher = driver.HasElement(NavigationElementsLocator.SitemapSwitcherButton)
+                    || driver.HasElement(NavigationElementsLocator.SiteMapAreaMoreButton);
+                if (hasAreaSwitcher && !TryOpenArea(area))
+                    throw new InvalidOperationException($"Area with the name '{area}' not found. ");
 
-                    success = TryOpenSubArea(driver, subarea);
-                    if (!success)
-                        throw new InvalidOperationException($"No subarea with the name '{subarea}' exists inside of '{area}'.");
-                }
+                if (!TryOpenSubArea(driver, subarea))
+                    throw new InvalidOperationException($"No subarea with the name '{subarea}' exists inside of '{area}'.");
 
                 WaitForLoadArea(driver);
                 return true;
