@@ -167,7 +167,8 @@ Scenario: A customer can read their invoices
   `I open the '<subarea>' sub area of the '<group>' group` opens the item of a group, for labels that several groups share
   (the Adresář app has a `Všechny` page under both `Úkoly` and `Smlouvy`). A portal finds the group in its vertical
   navigation.
-  `I open the '<area>' area` opens an area of the navigation: a portal shows its areas in the top bar of the page.
+  `I open the '<area>' area` opens an area of the navigation: a portal shows its areas in the top bar of the page, and
+  those that do not fit in the bar's `...` menu.
 - `I select the '<command>' command` clicks a command of the page's command bar. A portal has several ribbons (global,
   homepage view, form, subgrid); the step acts on the ribbon of the page: the homepage view ribbon of a view page, the form
   ribbon of a record page. It finds a command by its label, button id, command id or icon file name.

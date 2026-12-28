@@ -23,6 +23,8 @@ namespace TALXIS.TestKit.Selectors
             public static string HorizontalItems = "Portal_Navigation_HorizontalItems";
             public static string VerticalItems = "Portal_Navigation_VerticalItems";
             public static string AreaItems = "Portal_Navigation_AreaItems";
+            public static string AreaBars = "Portal_Navigation_AreaBars";
+            public static string MenuArea = "Portal_Navigation_MenuArea";
         }
 
         public static class Tabs
@@ -167,6 +169,8 @@ namespace TALXIS.TestKit.Selectors
             { "Portal_Navigation_HorizontalItems", "[data-id^='sitemap-entity-']" },
             { "Portal_Navigation_VerticalItems", ".TALXIS__navigation--vertical .ms-Nav-link" },
             { "Portal_Navigation_AreaItems", ".TALXIS__tab-bar button[role='menuitem'][title]:not([data-id^='tablist-'])" },
+            { "Portal_Navigation_AreaBars", ".TALXIS__tab-bar:not(.TALXIS__form__tab)" },
+            { "Portal_Navigation_MenuArea", ".ms-ContextualMenu button[role='menuitem']" },
 
             // App switcher: the button of the header that opens it.
             { "Portal_AppSwitcher_Launcher", "button[class*='Navbar_appSwitcherButton']" },

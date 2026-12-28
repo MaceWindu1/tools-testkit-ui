@@ -21,6 +21,8 @@ namespace TALXIS.TestKit.Selectors.DTO.Locators
         internal static By HorizontalItems => By.CssSelector(PortalElements.Css[PortalReference.Navigation.HorizontalItems]);
         internal static By VerticalItems => By.CssSelector(PortalElements.Css[PortalReference.Navigation.VerticalItems]);
         internal static By AreaItems => By.CssSelector(PortalElements.Css[PortalReference.Navigation.AreaItems]);
+        internal static By AreaBars => By.CssSelector(PortalElements.Css[PortalReference.Navigation.AreaBars]);
+        internal static By MenuArea => By.CssSelector(PortalElements.Css[PortalReference.Navigation.MenuArea]);
     }
 
     internal static class PortalTabElementsLocators

@@ -59,6 +59,27 @@ namespace TALXIS.TestKit.Bindings.Tests
         }
 
         [TestMethod]
+        [DataRow("Directory", DisplayName = "An area that the bar shows")]
+        [DataRow("Inspections", DisplayName = "An area that the bar moved into its overflow menu")]
+        public void OpensAnArea(string area)
+        {
+            PortalTestPage.Run("window.TALXIS.Portal.Context = { isNavbarLoaded: true, isLoading: false };");
+            PortalTestPage.Run(
+                "document.body.insertAdjacentHTML('beforeend', '<div class=\"TALXIS__command-bar TALXIS__tab-bar\"><div role=\"menubar\">"
+                + "<button role=\"menuitem\" title=\"Directory\" onclick=\"clicks.push(this.title)\"><span class=\"ms-Button-label\">Directory</span></button>"
+                + "<button role=\"menuitem\" class=\"ms-Button--hasMenu ms-CommandBar-overflowButton\" aria-haspopup=\"true\" onclick=\"showAreaMenu()\">...</button>"
+                + "</div></div>');");
+            PortalTestPage.Run(
+                "window.showAreaMenu = function () { document.body.insertAdjacentHTML('beforeend', '<div class=\"ms-Callout\"><div class=\"ms-ContextualMenu\"><ul role=\"menu\"><li>"
+                + "<button role=\"menuitem\" class=\"ms-ContextualMenu-link\" onclick=\"clicks.push(this.innerText)\"><span class=\"ms-ContextualMenu-itemText\">Inspections</span></button>"
+                + "</li></ul></div></div>'); };");
+
+            new PortalNavigationManager(PortalTestPage.Client()).OpenArea(area);
+
+            Assert.AreEqual(area, PortalTestPage.Clicks());
+        }
+
+        [TestMethod]
         public void FindsAnItemByItsLabelOrSubareaId()
         {
             Assert.IsNotNull(PortalNavigationManager.FindSiteMapItem(this.driver, "Requests"));

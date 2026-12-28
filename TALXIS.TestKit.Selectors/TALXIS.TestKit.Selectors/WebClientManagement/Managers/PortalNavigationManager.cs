@@ -187,13 +187,32 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
         /// <summary>
         /// Finds an area by its title. The portal shows its areas as the items of the tab bar of the page, apart from the
         /// tabs of a form, which carry a tablist id. The bar keeps a hidden copy of its items to measure them, so only a
-        /// displayed item counts.
+        /// displayed item counts. Areas moved into the bar's overflow menu are found by opening it.
         /// </summary>
         /// <returns>The item, or null when it is not displayed.</returns>
         internal static IWebElement FindArea(IWebDriver driver, string area)
         {
-            return driver.FindElements(PortalNavigationElementsLocators.AreaItems)
-                .FirstOrDefault(item => item.Displayed && (item.GetAttribute("title") == area || PortalPageManager.NormalizeText(item.Text) == area));
+            var item = driver.FindElements(PortalNavigationElementsLocators.AreaItems).FirstOrDefault(found => IsArea(found, area));
+            if (item != null)
+                return item;
+
+            var bars = driver.FindElements(PortalNavigationElementsLocators.AreaBars);
+            foreach (var overflow in bars.SelectMany(bar => bar.FindElements(PortalPageElementsLocators.OverflowButton)).Where(button => button.Displayed))
+            {
+                overflow.Click();
+                var menuItem = driver.FindElements(PortalNavigationElementsLocators.MenuArea).FirstOrDefault(found => IsArea(found, area));
+                if (menuItem != null)
+                    return menuItem;
+
+                PortalPageManager.CloseMenus(driver);
+            }
+
+            return null;
+        }
+
+        private static bool IsArea(IWebElement item, string area)
+        {
+            return item.Displayed && (item.GetAttribute("title") == area || PortalPageManager.NormalizeText(item.Text) == area);
         }
 
         /// <summary>
