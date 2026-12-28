@@ -24,7 +24,7 @@ namespace TALXIS.TestKit.Bindings.Steps
                 throw new InvalidOperationException($"User '{userAlias}' has no username or password configured. Set them in user secrets or environment variables.");
             }
 
-            PortalApp.Login.LogIn(TestConfig.ToBrowserUrl(TestConfig.GetTestUrl()),user.Username.ToSecureString(), user.Password.ToSecureString());
+            PortalApp.Login.LogInWithIdentityProvider(TestConfig.ToBrowserUrl(TestConfig.GetTestUrl()), user.IdentityProvider, user.Username.ToSecureString(), user.Password.ToSecureString(), user.OtpToken?.ToSecureString());
         }
 
         /// <summary>
@@ -42,7 +42,7 @@ namespace TALXIS.TestKit.Bindings.Steps
                 throw new InvalidOperationException($"User '{userAlias}' has no username or password configured. Set them in user secrets or environment variables.");
             }
 
-            PortalApp.Login.LogIn(TestConfig.ToBrowserUrl(new Uri(portalUrl)),user.Username.ToSecureString(), user.Password.ToSecureString());
+            PortalApp.Login.LogInWithIdentityProvider(TestConfig.ToBrowserUrl(new Uri(portalUrl)), user.IdentityProvider, user.Username.ToSecureString(), user.Password.ToSecureString(), user.OtpToken?.ToSecureString());
         }
     }
 }

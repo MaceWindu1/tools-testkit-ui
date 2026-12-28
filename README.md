@@ -86,6 +86,8 @@ After instalation TALXS.TestKit.Bindings you can configure it in your _appseting
 
 The URL, usernames, passwords, and application user details can be overridden by user secrets or environment variables named by their configuration key (e.g. `Url` or `Users__0__Password`); the placeholder values above are not looked up. A URL that is not an absolute URL (e.g. a placeholder left in place) fails the first step that opens it with a message saying so. The browserOptions node supports anything in the TALXIS.TestKit.Selectors `BrowserOptions` class.
 
+The `otptoken` is the secret key of the user's authenticator app, as the app or a password manager shows it: in groups, in lower case or as an `otpauth://` link. A user who signs in to a TALXIS Portal with an identity provider that the portal's Azure AD B2C page offers as a button (e.g. an organization's Microsoft Entra ID) also needs an `identityProvider`: the id or the label of that button.
+
 Tests will be distributed evenly between the users if multiple users are configured with the same alias. This can be helpful when you run a large number of tests in parallel and encounter errors due to user-level platform API limits.
 
 #### User profiles

@@ -34,5 +34,20 @@ namespace TALXIS.TestKit.Selectors
             _loginManager.LogIn(url, username, password, otpToken);
             _navigationManager.OpenApp(appName);
         }
+
+        /// <summary>
+        /// Signs in with an identity provider that the B2C sign-in page offers next to its local-account form (e.g. an
+        /// organization's Microsoft Entra ID), then on that provider's sign-in pages, and opens an app when one is given.
+        /// </summary>
+        /// <param name="identityProvider">The id or the label of the provider's button on the B2C page, or null to sign in with the page's local-account form.</param>
+        /// <param name="appName">The app to open in the app switcher after signing in, or null to stay on the portal's start page.</param>
+        public void LogInWithIdentityProvider(Uri url, string identityProvider, SecureString username, SecureString password, SecureString otpToken = null, string appName = null)
+        {
+            _loginManager.LogIn(url, username, password, otpToken, identityProvider);
+            if (appName != null)
+            {
+                _navigationManager.OpenApp(appName);
+            }
+        }
     }
 }

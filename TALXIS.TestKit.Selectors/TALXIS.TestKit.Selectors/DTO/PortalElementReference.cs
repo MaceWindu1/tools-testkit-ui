@@ -126,11 +126,13 @@ namespace TALXIS.TestKit.Selectors
             public static string B2CSignInName = "Portal_Login_B2C_SignInName";
             public static string B2CPassword = "Portal_Login_B2C_Password";
             public static string B2CSignIn = "Portal_Login_B2C_SignIn";
+            public static string B2CIdentityProvider = "Portal_Login_B2C_IdentityProvider";
             public static string SignInLink = "Portal_Login_SignInLink";
             public static string B2BEmail = "Portal_Login_B2B_Email";
             public static string B2BPassword = "Portal_Login_B2B_Password";
             public static string B2BVerificationCodeOption = "Portal_Login_B2B_VerificationCodeOption";
             public static string B2BOneTimeCode = "Portal_Login_B2B_OneTimeCode";
+            public static string B2BOneTimeCodeError = "Portal_Login_B2B_OneTimeCodeError";
             public static string B2BStaySignedIn = "Portal_Login_B2B_StaySignedIn";
             public static string B2BNotNow = "Portal_Login_B2B_NotNow";
         }
@@ -236,8 +238,8 @@ namespace TALXIS.TestKit.Selectors
             { "Portal_Grid_ListRows","main.TALXIS__portal__content > section.TALXIS__portal__view-page .ag-center-cols-container .ag-row[row-index='[INDEX]']" },
             { "Portal_Grid_RecordLink", "a.ms-Link" },
 
-            // Login (the Azure AD B2C local-account sign-in page)
-            { "Portal_Login_B2C_SignInName", "#signInName" },
+            // Login (the Azure AD B2C local-account sign-in page; its name field is #email when the accounts sign in with their email address)
+            { "Portal_Login_B2C_SignInName", "#signInName, #email" },
             { "Portal_Login_B2C_Password", "#password" },
             { "Portal_Login_B2C_SignIn", "#next" },
 
@@ -246,6 +248,8 @@ namespace TALXIS.TestKit.Selectors
             { "Portal_Login_B2B_Password", "input[type='password']" },
             { "Portal_Login_B2B_VerificationCodeOption", "[data-value='PhoneAppOTP']" },
             { "Portal_Login_B2B_OneTimeCode", "input[name='otc']" },
+            // The message under the code ("You didn't enter the expected verification code"), shown only after Entra ID rejected a code.
+            { "Portal_Login_B2B_OneTimeCodeError", "#idSpan_SAOTCC_Error_OTC" },
             { "Portal_Login_B2B_StaySignedIn", "#idSIButton9" },
         };
 
@@ -253,6 +257,10 @@ namespace TALXIS.TestKit.Selectors
         {
             // Login: Microsoft Entra ID offers to set up another sign-in method ("Keep your account secure") and lets it be put off.
             { "Portal_Login_B2B_NotNow", "//*[(self::a or self::button or self::input) and (normalize-space()='Not now' or @value='Not now')]" },
+
+            // Login: the Azure AD B2C page offers the identity providers it federates with (e.g. an organization's Entra ID) as
+            // buttons next to the local-account form, with the provider's name as their id and their label.
+            { "Portal_Login_B2C_IdentityProvider", "//button[contains(@class, 'claims-provider-selection') and (@id=[NAME] or normalize-space()=[NAME])]" },
 
             // Login: a portal that does not redirect a visitor to the sign-in page lists its applications with a "Sign in" link.
             { "Portal_Login_SignInLink", "//a[.//span[normalize-space()='Sign in']]" },

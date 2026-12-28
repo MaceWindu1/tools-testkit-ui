@@ -132,11 +132,13 @@ namespace TALXIS.TestKit.Selectors.DTO.Locators
         internal static By B2CSignInName => By.CssSelector(PortalElements.Css[PortalReference.Login.B2CSignInName]);
         internal static By B2CPassword => By.CssSelector(PortalElements.Css[PortalReference.Login.B2CPassword]);
         internal static By B2CSignIn => By.CssSelector(PortalElements.Css[PortalReference.Login.B2CSignIn]);
+        internal static By B2CIdentityProvider(string name) => By.XPath(PortalElements.Xpath[PortalReference.Login.B2CIdentityProvider].Replace("[NAME]", name.ToXPathLiteral()));
         internal static By SignInLink => By.XPath(PortalElements.Xpath[PortalReference.Login.SignInLink]);
         internal static By B2BEmail => By.CssSelector(PortalElements.Css[PortalReference.Login.B2BEmail]);
         internal static By B2BPassword => By.CssSelector(PortalElements.Css[PortalReference.Login.B2BPassword]);
         internal static By B2BVerificationCodeOption => By.CssSelector(PortalElements.Css[PortalReference.Login.B2BVerificationCodeOption]);
         internal static By B2BOneTimeCode => By.CssSelector(PortalElements.Css[PortalReference.Login.B2BOneTimeCode]);
+        internal static By B2BOneTimeCodeError => By.CssSelector(PortalElements.Css[PortalReference.Login.B2BOneTimeCodeError]);
         internal static By B2BStaySignedIn => By.CssSelector(PortalElements.Css[PortalReference.Login.B2BStaySignedIn]);
         internal static By B2BNotNow => By.XPath(PortalElements.Xpath[PortalReference.Login.B2BNotNow]);
     }

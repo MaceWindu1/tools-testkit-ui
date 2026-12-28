@@ -129,12 +129,28 @@ namespace TALXIS.TestKit.Selectors.WebClientManagement
             // credits:
             // https://dev.to/j_sakamoto/selenium-testing---how-to-sign-in-to-two-factor-authentication-2joi
             // https://www.nuget.org/packages/Otp.NET/
-            byte[] base32Bytes = Base32Encoding.ToBytes(key);
+            byte[] base32Bytes = Base32Encoding.ToBytes(NormalizeOneTimeCodeKey(key));
 
             var totp = new Totp(base32Bytes);
             var result = totp.ComputeTotp(); // <- got 2FA code at this time!
 
             return result;
+        }
+
+        /// <summary>
+        /// Returns the Base32 secret of a one-time code key as authenticator apps and password managers store it: in groups
+        /// separated by spaces or dashes, in lower case, or as the otpauth:// link of its QR code.
+        /// </summary>
+        internal static string NormalizeOneTimeCodeKey(string key)
+        {
+            var secret = key.Trim();
+            if (secret.StartsWith("otpauth://", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(secret, UriKind.Absolute, out var link))
+            {
+                secret = System.Web.HttpUtility.ParseQueryString(link.Query)["secret"]
+                    ?? throw new ArgumentException("The otpauth:// link of the one-time code key has no secret.", nameof(key));
+            }
+
+            return new string(secret.Where(c => !char.IsWhiteSpace(c) && c != '-').ToArray()).ToUpperInvariant();
         }
 
         private static IWebElement GetOtcInput(IWebDriver driver)

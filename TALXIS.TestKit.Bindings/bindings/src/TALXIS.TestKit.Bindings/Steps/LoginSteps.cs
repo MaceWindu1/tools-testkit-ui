@@ -30,7 +30,14 @@
         public static void GivenIAmLoggedInToTheAppAs(string appName, string userAlias)
         {
             var user = TestConfig.GetUser(userAlias, useCurrentUser: false);
-            App.Login.LogIn(TestConfig.ToBrowserUrl(TestConfig.GetTestUrl()), user.Username.ToSecureString(), user.Password?.ToSecureString(), user.OtpToken?.ToSecureString(), appName);
+            var url = TestConfig.ToBrowserUrl(TestConfig.GetTestUrl());
+            if (!string.IsNullOrEmpty(user.IdentityProvider))
+            {
+                IdentityProviderLogin().LogInWithIdentityProvider(url, user.IdentityProvider, user.Username.ToSecureString(), user.Password?.ToSecureString(), user.OtpToken?.ToSecureString(), appName);
+                return;
+            }
+
+            App.Login.LogIn(url, user.Username.ToSecureString(), user.Password?.ToSecureString(), user.OtpToken?.ToSecureString(), appName);
         }
 
         /// <summary>
@@ -47,7 +54,21 @@
                 throw new InvalidOperationException($"User '{userAlias}' has no username configured. Set it in user secrets or environment variables.");
             }
 
-            App.Login.LogIn(TestConfig.ToBrowserUrl(TestConfig.GetTestUrl()), user.Username.ToSecureString(), user.Password?.ToSecureString(), user.OtpToken?.ToSecureString());
+            var url = TestConfig.ToBrowserUrl(TestConfig.GetTestUrl());
+            if (!string.IsNullOrEmpty(user.IdentityProvider))
+            {
+                IdentityProviderLogin().LogInWithIdentityProvider(url, user.IdentityProvider, user.Username.ToSecureString(), user.Password?.ToSecureString(), user.OtpToken?.ToSecureString());
+                return;
+            }
+
+            App.Login.LogIn(url, user.Username.ToSecureString(), user.Password?.ToSecureString(), user.OtpToken?.ToSecureString());
+        }
+
+        // Only a TALXIS Portal lists identity providers to choose from; a model-driven app signs in with Entra ID directly.
+        private static PortalLogin IdentityProviderLogin()
+        {
+            return App.Login as PortalLogin
+                ?? throw new NotSupportedException("Only a TALXIS Portal signs in through an identity provider. Remove the user's identityProvider setting to sign in to a model-driven app.");
         }
     }
 }
